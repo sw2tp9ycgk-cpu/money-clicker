@@ -1,0 +1,15 @@
+MONEY CLICKER — Prototype 0.1
+
+Pour tester :
+1. Décompressez le dossier.
+2. Ouvrez index.html avec Chrome, Edge, Firefox ou Safari.
+3. Le jeu fonctionne sur ordinateur et téléphone.
+4. Les points sont fictifs et sauvegardés uniquement dans le navigateur utilisé.
+
+Ce prototype n'inclut PAS :
+- comptes joueurs en ligne ;
+- classement partagé entre joueurs ;
+- vraies publicités ;
+- conversion en euros ou paiements PayPal/virement.
+
+Pour publier une version en ligne et ajouter des comptes, il faudra ensuite configurer un hébergement et une base de données sécurisée.

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142b25">
+<title>Money Clicker — Prototype</title>
+<style>
+:root{--bg:#0e1714;--panel:#172720;--panel2:#20382e;--green:#21a66b;--mint:#79e0ad;--gold:#f6c85f;--text:#f4f8f5;--muted:#a9beb2}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#10251c,#0d1512 55%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:980px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0}.tag{background:#244a38;color:#a8f0c7;padding:6px 10px;border-radius:99px;font-size:.8rem}
+.hero,.card{background:var(--panel);border:1px solid #2a4739;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 12px 30px #0002}
+.hero{text-align:center}.eyebrow{color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.1em}
+.balance{font-size:clamp(2rem,7vw,3.4rem);font-weight:800;color:var(--gold);margin:4px}
+.sub{color:var(--muted);font-size:.9rem}
+.click{width:min(220px,62vw);aspect-ratio:1;border-radius:50%;border:5px solid #68dda0;background:radial-gradient(circle at 35% 25%,#39c982,#147349);color:white;font-size:1.35rem;font-weight:800;display:grid;place-content:center;gap:6px;margin:20px auto;cursor:pointer;box-shadow:0 10px 0 #0c5032,0 18px 35px #0005;transition:transform .08s}
+.click:active{transform:translateY(7px);box-shadow:0 3px 0 #0c5032,0 8px 18px #0005}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:var(--panel2);padding:13px;border-radius:14px}.stat strong{display:block;font-size:1.4rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+h2{font-size:1.15rem;margin:0 0 14px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+button{border:0;border-radius:12px;padding:11px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer}
+button:disabled{opacity:.42;cursor:not-allowed}.secondary{background:#29483a;border:1px solid #426653}.muted{color:var(--muted);font-size:.88rem}
+.progress{height:9px;background:#30473b;border-radius:99px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:var(--green);width:0}
+.item{padding:12px;background:var(--panel2);border-radius:14px;margin:10px 0}.item p{margin:5px 0;color:var(--muted);font-size:.88rem}
+.notice{background:#3a321b;border:1px solid #76602a;color:#f6dfa0;padding:13px;border-radius:14px;font-size:.9rem;line-height:1.45}
+.list{display:grid;gap:9px}.leader{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #2a4035}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:10px}
+@media(max-width:700px){.wrap{padding:13px}.grid{grid-template-columns:1fr}.hero,.card{padding:16px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><h1>🪙 MONEY CLICKER</h1><span class="tag">PROTOTYPE 0.1</span></header>
+  <section class="hero">
+    <div class="eyebrow">Portefeuille de jeu — points fictifs</div>
+    <div class="balance"><span id="points">0</span> pièces</div>
+    <div class="sub">Niveau <b id="level">1</b> · <span id="gain">1</span> pièce par clic</div>
+    <button class="click" id="clickBtn" aria-label="Cliquer pour gagner des pièces">👆<br>CLIQUE !<small style="font-size:.75rem;font-weight:500">+<span id="clickGain">1</span> pièce(s)</small></button>
+    <div class="stats">
+      <div class="stat"><strong id="clicks">0</strong><span class="muted">Clics effectués</span></div>
+      <div class="stat"><strong id="earned">0</strong><span class="muted">Pièces gagnées au total</span></div>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="card">
+      <h2>⚡ Améliorations</h2>
+      <div class="item"><div class="row"><b>Doigt amélioré</b><b id="upgradeCost">25</b></div><p>Ajoute +1 pièce à chaque clic.</p><div class="row"><span class="muted">Niveau <b id="upgradeLevel">0</b></span><button id="upgradeBtn">Améliorer</button></div></div>
+    </section>
+    <section class="card">
+      <h2>🎯 Mission</h2>
+      <div class="item"><div class="row"><b>Effectuer 25 clics</b><span id="missionStatus" class="tag">En cours</span></div><p>Récompense : 50 pièces fictives.</p><div class="progress"><span id="missionBar"></span></div><div class="row"><span class="muted"><b id="missionCount">0</b>/25</span><button id="missionBtn" disabled>Récupérer</button></div></div>
+    </section>
+    <section class="card">
+      <h2>🎁 Bonus de démonstration</h2>
+      <p class="muted">Simule un bonus publicitaire. Aucune publicité réelle n'est affichée.</p>
+      <button id="bonusBtn" class="secondary">Tester le bonus +20</button>
+    </section>
+    <section class="card">
+      <h2>🏆 Classement (exemple)</h2>
+      <div class="list">
+        <div class="leader"><b>🥇 Alex</b><span>2 450 pièces</span></div>
+        <div class="leader"><b>🥈 Emma</b><span>1 890 pièces</span></div>
+        <div class="leader"><b>🥉 Lucas</b><span>1 250 pièces</span></div>
+        <div class="leader"><b>⭐ Toi</b><span id="leaderPoints">0 pièces</span></div>
+      </div>
+      <p class="muted">Les autres joueurs sont fictifs. Ce classement n'est pas partagé en ligne.</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>💶 Retraits futurs</h2>
+    <div class="row"><span class="muted">Seuil envisagé</span><b style="color:var(--gold);font-size:1.4rem">5,00 €</b></div>
+    <div class="row" style="margin-top:10px"><span class="muted">Solde réel disponible</span><b>0,00 €</b></div>
+    <p class="muted">PayPal et virement bancaire ne sont pas activés. Les pièces ne sont pas convertibles en euros.</p>
+  </section>
+  <div class="notice"><b>Important :</b> cette version est un prototype local. Les points sont fictifs, les publicités sont simulées et aucun paiement réel n'est possible. Les données sont sauvegardées uniquement dans ce navigateur sur cet appareil.</div>
+  <footer>Money Clicker · Prototype de démonstration · <button id="resetBtn" class="secondary" style="padding:6px 10px;font-size:.75rem">Réinitialiser la partie</button></footer>
+</div>
+<script>
+const defaults={points:0,clicks:0,level:0,earned:0,missionClaimed:false,bonusClaimed:false};
+let s={...defaults};
+try{const saved=JSON.parse(localStorage.getItem('moneyClickerSave')||'null');if(saved)s={...defaults,...saved}}catch(e){}
+const $=id=>document.getElementById(id);
+const cost=()=>25+s.level*25;
+function save(){localStorage.setItem('moneyClickerSave',JSON.stringify(s));render()}
+function render(){
+ $('points').textContent=s.points.toLocaleString('fr-FR');$('clicks').textContent=s.clicks.toLocaleString('fr-FR');
+ $('earned').textContent=s.earned.toLocaleString('fr-FR');$('level').textContent=s.level+1;
+ $('gain').textContent=s.level+1;$('clickGain').textContent=s.level+1;
+ $('upgradeCost').textContent=cost()+' pièces';$('upgradeLevel').textContent=s.level;
+ $('upgradeBtn').disabled=s.points<cost();
+ $('missionCount').textContent=Math.min(s.clicks,25);$('missionBar').style.width=Math.min(s.clicks/25*100,100)+'%';
+ $('missionStatus').textContent=s.missionClaimed?'Terminée':s.clicks>=25?'Réussie':'En cours';
+ $('missionBtn').disabled=s.clicks<25||s.missionClaimed;
+ $('missionBtn').textContent=s.missionClaimed?'Récupérée':'Récupérer';
+ $('bonusBtn').disabled=s.bonusClaimed;$('bonusBtn').textContent=s.bonusClaimed?'Bonus déjà récupéré':'Tester le bonus +20';
+ $('leaderPoints').textContent=s.points.toLocaleString('fr-FR')+' pièces';
+}
+$('clickBtn').addEventListener('click',()=>{let n=s.level+1;s.points+=n;s.earned+=n;s.clicks++;save()});
+$('upgradeBtn').addEventListener('click',()=>{if(s.points>=cost()){s.points-=cost();s.level++;save()}});
+$('missionBtn').addEventListener('click',()=>{if(s.clicks>=25&&!s.missionClaimed){s.points+=50;s.earned+=50;s.missionClaimed=true;save()}});
+$('bonusBtn').addEventListener('click',()=>{if(!s.bonusClaimed){s.points+=20;s.earned+=20;s.bonusClaimed=true;save()}});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Réinitialiser toute la partie sur cet appareil ?')){s={...defaults};save()}});
+render();
+</script>
+</body>
+</html>
