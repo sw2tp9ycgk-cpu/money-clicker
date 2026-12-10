@@ -28,7 +28,7 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <div class="mission"><div class="line"><b>Entrepreneur</b><span class="reward">+250 pièces</span></div><p class="muted">Atteins 100 clics au total.</p><div class="progress"><i id="entrepreneurProgress"></i></div><div class="line"><small class="muted" id="entrepreneurCount">0 / 100 clics</small><button id="entrepreneurBtn" disabled>Récupérer</button></div></div>
 <div class="panel" style="padding:14px;margin-top:14px;background:#172b3b"><div class="line"><b>🎁 Bonus quotidien</b><span class="reward">+100 pièces</span></div><p class="muted">Reviens chaque jour pour récupérer ton bonus. Une fois par jour sur cet appareil.</p><button class="gold" id="dailyBtn">Récupérer le bonus</button> <span class="muted" id="dailyStatus"></span></div></section>
 <section class="panel tabview" id="view-classement"><div class="section-title"><h2>🏆 Classement mondial</h2><span class="pill" id="leaderboardStatus">En attente</span></div><p class="muted">Les 10 meilleurs joueurs connectés, classés selon leurs pièces.</p><div id="leaderboard"><p class="muted">Connecte-toi pour apparaître dans le classement.</p></div><p class="leader-me" id="leaderboardMe">Connecte-toi pour voir ton rang.</p></section>
-<section class="panel tabview" id="view-amis"><div class="section-title"><h2>🤝 Mes amis</h2><span class="pill" id="friendsStatus">En attente</span></div><p class="muted">Partage ton code à 8 caractères avec tes amis. Entre leur code pour les ajouter et comparer vos pièces.</p><div class="mission"><b>Ton code ami</b><p class="muted">Tes amis peuvent saisir ce code pour te retrouver.</p><div class="line" style="flex-wrap:wrap"><code id="myFriendCode" style="overflow-wrap:anywhere">Connecte-toi</code><button class="secondary" type="button" id="copyFriendCode">Copier</button></div></div><form class="account-form" id="addFriendForm"><label for="friendCodeInput">Code ami de ton ami</label><input id="friendCodeInput" autocomplete="off" placeholder="Code à 8 caractères"><button type="submit">Ajouter cet ami</button></form><p class="muted" id="friendMessage" role="status" aria-live="polite"></p><div class="line" style="margin:18px 0 10px"><b>Mes amis et leurs scores</b><button type="button" class="secondary" id="refreshFriends">Actualiser</button></div><div id="friendsList"><p class="muted">Connecte-toi pour voir tes amis.</p></div></section>
+<section class="panel tabview" id="view-amis"><div class="section-title"><h2>🤝 Mes amis</h2><span class="pill" id="friendsStatus">En attente</span></div><p class="muted">Partage ton code avec tes amis. Entre leur code pour les ajouter et comparer vos pièces.</p><div class="mission"><b>Ton code ami</b><p class="muted">Tes amis peuvent saisir ce code pour te retrouver.</p><div class="line" style="flex-wrap:wrap"><code id="myFriendCode" style="overflow-wrap:anywhere">Connecte-toi</code><button class="secondary" type="button" id="copyFriendCode">Copier</button></div></div><form class="account-form" id="addFriendForm"><label for="friendCodeInput">Code ami de ton ami</label><input id="friendCodeInput" autocomplete="off" placeholder="Colle le code ami ici"><button type="submit">Ajouter cet ami</button></form><p class="muted" id="friendMessage" role="status" aria-live="polite"></p><div class="line" style="margin:18px 0 10px"><b>Mes amis et leurs scores</b><button type="button" class="secondary" id="refreshFriends">Actualiser</button></div><div id="friendsList"><p class="muted">Connecte-toi pour voir tes amis.</p></div></section>
 <section class="panel tabview" id="view-compte"><div class="section-title"><h2>👤 Compte joueur</h2><span class="pill">Firebase</span></div><p class="muted">Connecte-toi pour sauvegarder ta progression en ligne et la retrouver sur tes autres appareils.</p><div class="account-form" id="authPanel"><label for="authEmail">Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="ton@email.com"><label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="6 caractères minimum"><div class="line" style="flex-wrap:wrap"><button type="button" id="registerBtn">Créer mon compte</button><button type="button" class="secondary" id="loginBtn">Se connecter</button></div><button type="button" class="secondary" id="googleBtn">G Continuer avec Google</button><button type="button" class="secondary" id="resetPasswordBtn">Mot de passe oublié ?</button><p class="muted" id="authStatus" role="status" aria-live="polite">Non connecté.</p><button type="button" class="secondary" id="logoutBtn" hidden>Se déconnecter</button></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3 style="font-size:15px">Ton pseudo dans le jeu</h3><form class="account-form" id="profileForm"><label for="nickname">Ton pseudo</label><input id="nickname" maxlength="20" placeholder="Entre ton pseudo"><button type="submit">Enregistrer mon pseudo</button></form><p class="muted" id="profileStatus"></p></section>
 <section class="panel tabview" id="view-portefeuille"><div class="section-title"><h2>💼 Portefeuille</h2><span class="pill">Pièces fictives</span></div><div class="stats"><div class="stat"><b id="walletCoins">0</b><span>PIÈCES</span></div><div class="stat"><b>0,00 €</b><span>ARGENT RÉEL</span></div></div><div class="notice">Les pièces sont uniquement des points de jeu. Elles ne valent pas de l'argent et ne sont pas convertibles en euros. Aucun paiement, dépôt ou retrait réel n'est activé. Toute future fonctionnalité financière nécessitera une étude juridique, des contrôles anti-fraude et un prestataire de paiement adapté.</div></section>
 </main><aside class="rightcol"><section class="panel"><div class="section-title"><h2>⚡ Améliorations</h2><span class="pill">Boutique</span></div>
@@ -36,11 +36,11 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <div class="upgrade"><div class="upgrade-head"><b>🏭 Mini entreprise</b><b id="autoCost">100</b></div><p>Génère automatiquement des pièces chaque seconde (+1/s par achat).</p><div class="line"><small class="muted">Niveau <b id="autoLevel">0</b></small><button id="autoUpgrade">Acheter</button></div></div>
 <div class="upgrade"><div class="upgrade-head"><b>📈 Investissement</b><b id="multCost">500</b></div><p>Multiplie les gains de clic par 2.</p><div class="line"><small class="muted">Niveau <b id="multLevel">0</b></small><button id="multUpgrade">Acheter</button></div></div></section>
 <section class="panel"><div class="section-title"><h2>📊 Progression</h2><span class="pill">Carrière</span></div><div class="line"><span class="muted">Progression du niveau</span><b id="levelText">0 / 100</b></div><div class="progress"><i id="levelProgress"></i></div><p class="muted">Gagne des pièces pour faire monter ton niveau.</p></section></aside></div>
-<div class="notice">Version 0.7 — Codes amis plus courts à 8 caractères. Les scores ne sont pas encore vérifiés côté serveur ; les paiements réels ne sont pas activés.</div>
-<footer class="footer">Money Clicker · Version 0.7 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="notice">Version 0.6 — Liste d’amis et comparaison des scores avec un code ami. Les scores ne sont pas encore vérifiés côté serveur ; les paiements réels ne sont pas activés.</div>
+<footer class="footer">Money Clicker · Version 0.6 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, orderBy, limit, onSnapshot, getDocs, where } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, orderBy, limit, onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
@@ -68,7 +68,6 @@ const defaults={points:0,clicks:0,level:0,earned:0,auto:0,mult:0,missions:{first
 let s={...defaults};
 try{const old=JSON.parse(localStorage.getItem("moneyClickerSave")||"null");if(old)s={...defaults,...old,friends:Array.isArray(old.friends)?old.friends:[],missions:{...defaults.missions,...(old.missions||{})}}}catch(e){}
 const $=id=>document.getElementById(id),fmt=n=>Math.floor(n).toLocaleString("fr-FR");
-const friendCodeFor=uid=>uid.slice(-8);
 const clickPower=()=> (s.level+1)*Math.pow(2,s.mult),clickCost=()=>25+s.level*35,autoCost=()=>100+s.auto*125,multCost=()=>500+s.mult*900,levelTarget=()=>100*(s.level+1);
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
 function save(){
@@ -81,7 +80,7 @@ function save(){
       if(!user || user.uid!==activeCloudUid || !cloudReady) return;
       Promise.all([
         setDoc(doc(db,"players",user.uid),{...s,updatedAt:serverTimestamp()}),
-        setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname||user.displayName||"Joueur",friendCode:friendCodeFor(user.uid),points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()})
+        setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname||user.displayName||"Joueur",points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()})
       ]).catch(error=>authMessage("Sauvegarde ou publication du score impossible. Vérifie les règles Firestore.",true));
     },500);
   }
@@ -120,7 +119,7 @@ async function refreshFriends(){
   }catch(error){$("friendsStatus").textContent="Erreur";$("friendsList").innerHTML='<p class="muted">Impossible de charger tes amis. Vérifie ta connexion puis réessaie.</p>';}
 }
 $("copyFriendCode").addEventListener("click",async()=>{
-  const code=auth.currentUser?friendCodeFor(auth.currentUser.uid):null;
+  const code=auth.currentUser?.uid;
   if(!code){$("friendMessage").textContent="Connecte-toi pour obtenir ton code ami.";return;}
   try{await navigator.clipboard.writeText(code);$("friendMessage").textContent="Code ami copié ! Envoie-le à ton ami.";}
   catch(error){$("friendMessage").textContent="Copie impossible automatiquement. Sélectionne le code affiché pour le copier.";}
@@ -131,16 +130,13 @@ $("addFriendForm").addEventListener("submit",async event=>{
   const code=$("friendCodeInput").value.trim();
   if(!user){$("friendMessage").textContent="Connecte-toi avant d’ajouter un ami.";return;}
   if(!code){$("friendMessage").textContent="Entre le code ami de ton ami.";return;}
-  if(code===friendCodeFor(user.uid)){$("friendMessage").textContent="Tu ne peux pas t’ajouter toi-même !";return;}
+  if(code===user.uid){$("friendMessage").textContent="Tu ne peux pas t’ajouter toi-même !";return;}
   if(s.friends.includes(code)){$("friendMessage").textContent="Cet ami est déjà dans ta liste.";return;}
   $("friendMessage").textContent="Recherche de ce joueur…";
   try{
-    const matches=await getDocs(query(collection(db,"leaderboard"),where("friendCode","==",code)));
-    if(matches.empty){$("friendMessage").textContent="Code introuvable. Demande à ton ami d’actualiser le jeu une première fois.";return;}
-    const friendSnap=matches.docs[0];
-    const friendUid=friendSnap.data().uid;
-    if(s.friends.includes(friendUid)){$("friendMessage").textContent="Cet ami est déjà dans ta liste.";return;}
-    s.friends.push(friendUid);
+    const friendSnap=await getDoc(doc(db,"leaderboard",code));
+    if(!friendSnap.exists()){$("friendMessage").textContent="Code introuvable. Demande à ton ami de se connecter au jeu une première fois.";return;}
+    s.friends.push(code);
     save();
     $("friendCodeInput").value="";
     $("friendMessage").textContent=(friendSnap.data().nickname||"Ton ami")+" a été ajouté !";
@@ -221,7 +217,7 @@ if(!user){
   return;
 }
 $("authEmail").value=user.email||"";$("authPassword").value="";
-  $("myFriendCode").textContent=friendCodeFor(user.uid);
+  $("myFriendCode").textContent=user.uid;
   $("friendsStatus").textContent="Connecté";
   refreshFriends();
 authMessage("Connecté. Chargement de ta sauvegarde en ligne…");
@@ -240,7 +236,7 @@ try{
     if(user.displayName) s.nickname=user.displayName;
     await setDoc(playerRef,{...s,updatedAt:serverTimestamp()});
   }
-  await setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname||user.displayName||"Joueur",friendCode:friendCodeFor(user.uid),points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()});
+  await setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname||user.displayName||"Joueur",points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()});
   if(!auth.currentUser || auth.currentUser.uid!==user.uid) return;
   cloudReady=true;
   authMessage("Connecté : "+(user.email||"compte Google")+" — progression sauvegardée en ligne.");
@@ -267,7 +263,7 @@ try{
   if(user) await updateProfile(user,{displayName:nickname});
   s.nickname=nickname;save();
   if(user && cloudReady){
-    await setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname,friendCode:friendCodeFor(user.uid),points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()});
+    await setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname,points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()});
   }
   $("profileStatus").textContent=user?"Pseudo enregistré sur ton compte Firebase et dans le classement.":"Pseudo enregistré sur cet appareil. Connecte-toi pour le lier à ton compte.";
   toast("Pseudo enregistré !");
