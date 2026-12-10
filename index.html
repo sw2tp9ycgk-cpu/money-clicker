@@ -27,7 +27,7 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <div class="mission"><div class="line"><b>Petit capital</b><span class="reward">+100 pièces</span></div><p class="muted">Gagne 500 pièces au total.</p><div class="progress"><i id="capitalProgress"></i></div><div class="line"><small class="muted" id="capitalCount">0 / 500 pièces</small><button id="capitalBtn" disabled>Récupérer</button></div></div>
 <div class="mission"><div class="line"><b>Entrepreneur</b><span class="reward">+250 pièces</span></div><p class="muted">Atteins 100 clics au total.</p><div class="progress"><i id="entrepreneurProgress"></i></div><div class="line"><small class="muted" id="entrepreneurCount">0 / 100 clics</small><button id="entrepreneurBtn" disabled>Récupérer</button></div></div>
 <div class="panel" style="padding:14px;margin-top:14px;background:#172b3b"><div class="line"><b>🎁 Bonus quotidien</b><span class="reward">+100 pièces</span></div><p class="muted">Reviens chaque jour pour récupérer ton bonus. Une fois par jour sur cet appareil.</p><button class="gold" id="dailyBtn">Récupérer le bonus</button> <span class="muted" id="dailyStatus"></span></div></section>
-<section class="panel tabview" id="view-classement"><div class="section-title"><h2>🏆 Classement</h2><span class="pill">Démo locale</span></div><p class="muted">Les autres scores sont des exemples. Le classement mondial sera activé après la mise en place d'un serveur et de comptes sécurisés.</p><div id="leaderboard"></div></section>
+<section class="panel tabview" id="view-classement"><div class="section-title"><h2>🏆 Classement mondial</h2><span class="pill" id="leaderboardStatus">En attente</span></div><p class="muted">Les 10 meilleurs joueurs connectés, classés selon leurs pièces.</p><div id="leaderboard"><p class="muted">Connecte-toi pour apparaître dans le classement.</p></div></section>
 <section class="panel tabview" id="view-compte"><div class="section-title"><h2>👤 Compte joueur</h2><span class="pill">Firebase</span></div><p class="muted">Connecte-toi pour sauvegarder ta progression en ligne et la retrouver sur tes autres appareils.</p><div class="account-form" id="authPanel"><label for="authEmail">Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="ton@email.com"><label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="6 caractères minimum"><div class="line" style="flex-wrap:wrap"><button type="button" id="registerBtn">Créer mon compte</button><button type="button" class="secondary" id="loginBtn">Se connecter</button></div><button type="button" class="secondary" id="googleBtn">G Continuer avec Google</button><button type="button" class="secondary" id="resetPasswordBtn">Mot de passe oublié ?</button><p class="muted" id="authStatus" role="status" aria-live="polite">Non connecté.</p><button type="button" class="secondary" id="logoutBtn" hidden>Se déconnecter</button></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3 style="font-size:15px">Ton pseudo dans le jeu</h3><form class="account-form" id="profileForm"><label for="nickname">Ton pseudo</label><input id="nickname" maxlength="20" placeholder="Entre ton pseudo"><button type="submit">Enregistrer mon pseudo</button></form><p class="muted" id="profileStatus"></p></section>
 <section class="panel tabview" id="view-portefeuille"><div class="section-title"><h2>💼 Portefeuille</h2><span class="pill">Pièces fictives</span></div><div class="stats"><div class="stat"><b id="walletCoins">0</b><span>PIÈCES</span></div><div class="stat"><b>0,00 €</b><span>ARGENT RÉEL</span></div></div><div class="notice">Les pièces sont uniquement des points de jeu. Elles ne valent pas de l'argent et ne sont pas convertibles en euros. Aucun paiement, dépôt ou retrait réel n'est activé. Toute future fonctionnalité financière nécessitera une étude juridique, des contrôles anti-fraude et un prestataire de paiement adapté.</div></section>
 </main><aside class="rightcol"><section class="panel"><div class="section-title"><h2>⚡ Améliorations</h2><span class="pill">Boutique</span></div>
@@ -35,11 +35,11 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <div class="upgrade"><div class="upgrade-head"><b>🏭 Mini entreprise</b><b id="autoCost">100</b></div><p>Génère automatiquement des pièces chaque seconde (+1/s par achat).</p><div class="line"><small class="muted">Niveau <b id="autoLevel">0</b></small><button id="autoUpgrade">Acheter</button></div></div>
 <div class="upgrade"><div class="upgrade-head"><b>📈 Investissement</b><b id="multCost">500</b></div><p>Multiplie les gains de clic par 2.</p><div class="line"><small class="muted">Niveau <b id="multLevel">0</b></small><button id="multUpgrade">Acheter</button></div></div></section>
 <section class="panel"><div class="section-title"><h2>📊 Progression</h2><span class="pill">Carrière</span></div><div class="line"><span class="muted">Progression du niveau</span><b id="levelText">0 / 100</b></div><div class="progress"><i id="levelProgress"></i></div><p class="muted">Gagne des pièces pour faire monter ton niveau.</p></section></aside></div>
-<div class="notice">Version 0.3 — La progression des joueurs connectés est sauvegardée dans leur espace privé en ligne. Le classement reste une démonstration locale et les paiements réels ne sont pas activés.</div>
-<footer class="footer">Money Clicker · Version 0.2 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="notice">Version 0.4 — Sauvegarde en ligne et classement partagé entre joueurs connectés. Les scores ne sont pas encore vérifiés côté serveur ; les paiements réels ne sont pas activés.</div>
+<footer class="footer">Money Clicker · Version 0.4 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
@@ -59,7 +59,7 @@ const firebaseConfig = {
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
-let cloudReady=false, activeCloudUid=null, cloudSaveTimer=null;
+let cloudReady=false, activeCloudUid=null, cloudSaveTimer=null, stopLeaderboard=null;
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
@@ -77,8 +77,10 @@ function save(){
     cloudSaveTimer=setTimeout(()=>{
       const user=auth.currentUser;
       if(!user || user.uid!==activeCloudUid || !cloudReady) return;
-      setDoc(doc(db,"players",user.uid),{...s,updatedAt:serverTimestamp()})
-        .catch(error=>authMessage("Sauvegarde en ligne impossible. Vérifie les règles Firestore et ta connexion.",true));
+      Promise.all([
+        setDoc(doc(db,"players",user.uid),{...s,updatedAt:serverTimestamp()}),
+        setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname||user.displayName||"Joueur",points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()})
+      ]).catch(error=>authMessage("Sauvegarde ou publication du score impossible. Vérifie les règles Firestore.",true));
     },500);
   }
 }
@@ -96,7 +98,7 @@ $("capitalCount").textContent=fmt(Math.min(s.earned,500))+" / 500 pièces";$("ca
 $("entrepreneurCount").textContent=Math.min(s.clicks,100)+" / 100 clics";$("entrepreneurProgress").style.width=Math.min(s.clicks,100)+"%";$("entrepreneurBtn").disabled=s.clicks<100||s.missions.business;$("entrepreneurBtn").textContent=s.missions.business?"Récupérée":"Récupérer";
 const today=new Date().toLocaleDateString("en-CA"),claimed=s.dailyDate===today;$("dailyBtn").disabled=claimed;$("dailyBtn").textContent=claimed?"Bonus déjà récupéré":"Récupérer +100 pièces";$("dailyStatus").textContent=claimed?"Reviens demain.":"";
 $("playerName").textContent=s.nickname||"Joueur";$("avatar").textContent=(s.nickname||"J").charAt(0).toUpperCase();
-$("leaderboard").innerHTML=[{name:s.nickname||"Toi",score:s.points,me:true},{name:"Alex (exemple)",score:2450},{name:"Emma (exemple)",score:1890},{name:"Lucas (exemple)",score:1250}].sort((a,b)=>b.score-a.score).map((p,i)=>'<div class="leader-row"><b>'+["🥇","🥈","🥉","⭐"][i]+" "+escapeHtml(p.name)+(p.me?" (toi)":"")+'</b><span>'+fmt(p.score)+" pièces</span></div>").join("");
+
 }
 function authMessage(message,isError=false){const el=$("authStatus");el.textContent=message;el.style.color=isError?"#ffadad":"var(--muted)"}
 function explainAuthError(error){
@@ -123,7 +125,31 @@ $("googleBtn").addEventListener("click",()=>runAuth(()=>signInWithPopup(auth,goo
 $("resetPasswordBtn").addEventListener("click",()=>runAuth(async()=>{const email=$("authEmail").value.trim();if(!email)throw Object.assign(new Error("Saisis ton adresse e-mail."),{code:"auth/invalid-email"});await sendPasswordResetEmail(auth,email);authMessage("E-mail de réinitialisation envoyé. Vérifie ta boîte de réception.");}));
 $("logoutBtn").addEventListener("click",()=>runAuth(()=>signOut(auth)));
 onAuthStateChanged(auth,async user=>{
+if(stopLeaderboard){stopLeaderboard();stopLeaderboard=null;}
 $("logoutBtn").hidden=!user;
+if(!user){
+  $("leaderboardStatus").textContent="Non connecté";
+  $("leaderboard").innerHTML='<p class="muted">Connecte-toi pour consulter et rejoindre le classement.</p>';
+}else{
+  $("leaderboardStatus").textContent="Chargement…";
+  const leaderboardQuery=query(collection(db,"leaderboard"),orderBy("points","desc"),limit(10));
+  stopLeaderboard=onSnapshot(leaderboardQuery,snapshot=>{
+    if(!snapshot.size){
+      $("leaderboard").innerHTML='<p class="muted">Pas encore de scores. Sois le premier joueur !</p>';
+    }else{
+      $("leaderboard").innerHTML=snapshot.docs.map((entry,index)=>{
+        const player=entry.data();
+        const medals=["🥇","🥈","🥉"];
+        const isMe=auth.currentUser && auth.currentUser.uid===player.uid;
+        return '<div class="leader-row"><b>'+(medals[index]||"⭐")+" "+escapeHtml(player.nickname||"Joueur")+(isMe?" (toi)":"")+'</b><span>'+fmt(player.points||0)+" pièces</span></div>";
+      }).join("");
+    }
+    $("leaderboardStatus").textContent="En direct";
+  },error=>{
+    $("leaderboardStatus").textContent="Erreur";
+    $("leaderboard").innerHTML='<p class="muted">Impossible de charger le classement. Vérifie les règles Firestore.</p>';
+  });
+}
 cloudReady=false;
 activeCloudUid=user?user.uid:null;
 clearTimeout(cloudSaveTimer);
@@ -148,6 +174,7 @@ try{
     if(user.displayName) s.nickname=user.displayName;
     await setDoc(playerRef,{...s,updatedAt:serverTimestamp()});
   }
+  await setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname||user.displayName||"Joueur",points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()});
   if(!auth.currentUser || auth.currentUser.uid!==user.uid) return;
   cloudReady=true;
   authMessage("Connecté : "+(user.email||"compte Google")+" — progression sauvegardée en ligne.");
@@ -173,7 +200,10 @@ const user=auth.currentUser;
 try{
   if(user) await updateProfile(user,{displayName:nickname});
   s.nickname=nickname;save();
-  $("profileStatus").textContent=user?"Pseudo enregistré sur ton compte Firebase.":"Pseudo enregistré sur cet appareil. Connecte-toi pour le lier à ton compte.";
+  if(user && cloudReady){
+    await setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname,points:Math.max(0,Math.floor(s.points)),updatedAt:serverTimestamp()});
+  }
+  $("profileStatus").textContent=user?"Pseudo enregistré sur ton compte Firebase et dans le classement.":"Pseudo enregistré sur cet appareil. Connecte-toi pour le lier à ton compte.";
   toast("Pseudo enregistré !");
 }catch(error){
   $("profileStatus").textContent="Impossible d'enregistrer le pseudo. Réessaie.";
