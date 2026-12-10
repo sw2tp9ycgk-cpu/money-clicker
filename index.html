@@ -40,7 +40,7 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <footer class="footer">Money Clicker · Version 0.6 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, orderBy, limit, onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, serverTimestamp, collection, query, orderBy, limit, onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
@@ -136,10 +136,12 @@ $("addFriendForm").addEventListener("submit",async event=>{
   try{
     const friendSnap=await getDoc(doc(db,"leaderboard",code));
     if(!friendSnap.exists()){$("friendMessage").textContent="Code introuvable. Demande à ton ami de se connecter au jeu une première fois.";return;}
+    // Ajoute aussi ton UID dans la liste d'amis de l'autre joueur.
+    await updateDoc(doc(db,"players",code),{friends:arrayUnion(user.uid)});
     s.friends.push(code);
     save();
     $("friendCodeInput").value="";
-    $("friendMessage").textContent=(friendSnap.data().nickname||"Ton ami")+" a été ajouté !";
+    $("friendMessage").textContent=(friendSnap.data().nickname||"Ton ami")+" a été ajouté ! Vous êtes maintenant amis tous les deux.";
     await refreshFriends();
   }catch(error){$("friendMessage").textContent="Impossible d’ajouter cet ami. Vérifie ta connexion et les règles Firestore.";}
 });
