@@ -68,7 +68,8 @@ const defaults={points:0,clicks:0,level:0,earned:0,auto:0,mult:0,missions:{first
 let s={...defaults};
 try{const old=JSON.parse(localStorage.getItem("moneyClickerSave")||"null");if(old)s={...defaults,...old,friends:Array.isArray(old.friends)?old.friends:[],missions:{...defaults.missions,...(old.missions||{})}}}catch(e){}
 const $=id=>document.getElementById(id),fmt=n=>Math.floor(n).toLocaleString("fr-FR");
-const friendCodeFor=uid=>uid.slice(-8);\nconst clickPower=()=> (s.level+1)*Math.pow(2,s.mult),clickCost=()=>25+s.level*35,autoCost=()=>100+s.auto*125,multCost=()=>500+s.mult*900,levelTarget=()=>100*(s.level+1);
+const friendCodeFor=uid=>uid.slice(-8);
+const clickPower=()=> (s.level+1)*Math.pow(2,s.mult),clickCost=()=>25+s.level*35,autoCost=()=>100+s.auto*125,multCost=()=>500+s.mult*900,levelTarget=()=>100*(s.level+1);
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
 function save(){
   localStorage.setItem("moneyClickerSave",JSON.stringify(s));
