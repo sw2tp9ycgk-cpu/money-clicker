@@ -80,7 +80,7 @@ $("missionCount").textContent=Math.min(s.clicks,25)+" / 25 clics";$("missionProg
 $("capitalCount").textContent=fmt(Math.min(s.earned,500))+" / 500 pièces";$("capitalProgress").style.width=Math.min(s.earned/500*100,100)+"%";$("capitalBtn").disabled=s.earned<500||s.missions.capital;$("capitalBtn").textContent=s.missions.capital?"Récupérée":"Récupérer";
 $("entrepreneurCount").textContent=Math.min(s.clicks,100)+" / 100 clics";$("entrepreneurProgress").style.width=Math.min(s.clicks,100)+"%";$("entrepreneurBtn").disabled=s.clicks<100||s.missions.business;$("entrepreneurBtn").textContent=s.missions.business?"Récupérée":"Récupérer";
 const today=new Date().toLocaleDateString("en-CA"),claimed=s.dailyDate===today;$("dailyBtn").disabled=claimed;$("dailyBtn").textContent=claimed?"Bonus déjà récupéré":"Récupérer +100 pièces";$("dailyStatus").textContent=claimed?"Reviens demain.":"";
-$("playerName").textContent=s.nickname||"Joueur";$("avatar").textContent=(s.nickname||"J").charAt(0).toUpperCase();$("nickname").value=s.nickname||"";
+$("playerName").textContent=s.nickname||"Joueur";$("avatar").textContent=(s.nickname||"J").charAt(0).toUpperCase();
 $("leaderboard").innerHTML=[{name:s.nickname||"Toi",score:s.points,me:true},{name:"Alex (exemple)",score:2450},{name:"Emma (exemple)",score:1890},{name:"Lucas (exemple)",score:1250}].sort((a,b)=>b.score-a.score).map((p,i)=>'<div class="leader-row"><b>'+["🥇","🥈","🥉","⭐"][i]+" "+escapeHtml(p.name)+(p.me?" (toi)":"")+'</b><span>'+fmt(p.score)+" pièces</span></div>").join("");
 }
 function authMessage(message,isError=false){const el=$("authStatus");el.textContent=message;el.style.color=isError?"#ffadad":"var(--muted)"}
@@ -143,5 +143,6 @@ document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>
 setInterval(()=>{if(s.auto>0){earn(s.auto);save()}},1000);
 $("resetBtn").addEventListener("click",()=>{if(confirm("Réinitialiser toute la partie sauvegardée sur cet appareil ?")){s={...defaults,missions:{...defaults.missions}};save();toast("Partie réinitialisée")}});
 render();
+$("nickname").value=s.nickname||"";
 </script>
 </body></html>
