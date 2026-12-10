@@ -42,7 +42,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/fireba
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
-  sendPasswordResetEmail, signOut
+  sendPasswordResetEmail, signOut, updateProfile
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -109,7 +109,11 @@ $("resetPasswordBtn").addEventListener("click",()=>runAuth(async()=>{const email
 $("logoutBtn").addEventListener("click",()=>runAuth(()=>signOut(auth)));
 onAuthStateChanged(auth,user=>{
 $("logoutBtn").hidden=!user;
-if(user){authMessage("Connecté : "+(user.email||"compte Google"));$("authEmail").value=user.email||"";$("authPassword").value="";}
+if(user){
+  authMessage("Connecté : "+(user.email||"compte Google"));
+  $("authEmail").value=user.email||"";$("authPassword").value="";
+  if(user.displayName){s.nickname=user.displayName;save();}
+}
 else authMessage("Non connecté. Tu peux créer un compte ou te connecter.");
 });
 $("clickBtn").addEventListener("click",()=>{earn(clickPower());s.clicks++;save()});
@@ -120,7 +124,21 @@ $("missionBtn").addEventListener("click",()=>{if(s.clicks>=25&&!s.missions.first
 $("capitalBtn").addEventListener("click",()=>{if(s.earned>=500&&!s.missions.capital){s.missions.capital=true;earn(100);save();toast("+100 pièces !")}});
 $("entrepreneurBtn").addEventListener("click",()=>{if(s.clicks>=100&&!s.missions.business){s.missions.business=true;earn(250);save();toast("+250 pièces !")}});
 $("dailyBtn").addEventListener("click",()=>{const today=new Date().toLocaleDateString("en-CA");if(s.dailyDate!==today){s.dailyDate=today;earn(100);save();toast("Bonus quotidien : +100 pièces !")}});
-$("profileForm").addEventListener("submit",e=>{e.preventDefault();s.nickname=$("nickname").value.trim().slice(0,20)||"Joueur";save();$("profileStatus").textContent="Pseudo enregistré sur cet appareil.";toast("Profil enregistré")});
+$("profileForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const nickname=$("nickname").value.trim().slice(0,20);
+if(!nickname){$("profileStatus").textContent="Choisis un pseudo avant d'enregistrer.";return;}
+const user=auth.currentUser;
+try{
+  if(user) await updateProfile(user,{displayName:nickname});
+  s.nickname=nickname;save();
+  $("profileStatus").textContent=user?"Pseudo enregistré sur ton compte Firebase.":"Pseudo enregistré sur cet appareil. Connecte-toi pour le lier à ton compte.";
+  toast("Pseudo enregistré !");
+}catch(error){
+  $("profileStatus").textContent="Impossible d'enregistrer le pseudo. Réessaie.";
+  authMessage(explainAuthError(error),true);
+}
+});
 document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll(".tabview").forEach(v=>v.classList.toggle("active",v.id==="view-"+btn.dataset.tab))}));
 setInterval(()=>{if(s.auto>0){earn(s.auto);save()}},1000);
 $("resetBtn").addEventListener("click",()=>{if(confirm("Réinitialiser toute la partie sauvegardée sur cet appareil ?")){s={...defaults,missions:{...defaults.missions}};save();toast("Partie réinitialisée")}});
