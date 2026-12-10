@@ -28,7 +28,7 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <div class="mission"><div class="line"><b>Entrepreneur</b><span class="reward">+250 pièces</span></div><p class="muted">Atteins 100 clics au total.</p><div class="progress"><i id="entrepreneurProgress"></i></div><div class="line"><small class="muted" id="entrepreneurCount">0 / 100 clics</small><button id="entrepreneurBtn" disabled>Récupérer</button></div></div>
 <div class="panel" style="padding:14px;margin-top:14px;background:#172b3b"><div class="line"><b>🎁 Bonus quotidien</b><span class="reward">+100 pièces</span></div><p class="muted">Reviens chaque jour pour récupérer ton bonus. Une fois par jour sur cet appareil.</p><button class="gold" id="dailyBtn">Récupérer le bonus</button> <span class="muted" id="dailyStatus"></span></div></section>
 <section class="panel tabview" id="view-classement"><div class="section-title"><h2>🏆 Classement</h2><span class="pill">Démo locale</span></div><p class="muted">Les autres scores sont des exemples. Le classement mondial sera activé après la mise en place d'un serveur et de comptes sécurisés.</p><div id="leaderboard"></div></section>
-<section class="panel tabview" id="view-compte"><div class="section-title"><h2>👤 Profil joueur</h2><span class="pill">Local</span></div><p class="muted">Choisis ton pseudo sur cet appareil. La création de comptes en ligne sera ajoutée avec un serveur sécurisé.</p><form class="account-form" id="profileForm"><label for="nickname">Ton pseudo</label><input id="nickname" maxlength="20" placeholder="Entre ton pseudo"><button type="submit">Enregistrer mon pseudo</button></form><p class="muted" id="profileStatus"></p></section>
+<section class="panel tabview" id="view-compte"><div class="section-title"><h2>👤 Compte joueur</h2><span class="pill">Firebase</span></div><p class="muted">Crée ton compte ou connecte-toi pour retrouver ton identité de joueur. La progression du jeu reste actuellement sauvegardée sur cet appareil.</p><div class="account-form" id="authPanel"><label for="authEmail">Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="ton@email.com"><label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="6 caractères minimum"><div class="line" style="flex-wrap:wrap"><button type="button" id="registerBtn">Créer mon compte</button><button type="button" class="secondary" id="loginBtn">Se connecter</button></div><button type="button" class="secondary" id="googleBtn">G Continuer avec Google</button><button type="button" class="secondary" id="resetPasswordBtn">Mot de passe oublié ?</button><p class="muted" id="authStatus" role="status" aria-live="polite">Non connecté.</p><button type="button" class="secondary" id="logoutBtn" hidden>Se déconnecter</button></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3 style="font-size:15px">Ton pseudo dans le jeu</h3><form class="account-form" id="profileForm"><label for="nickname">Ton pseudo</label><input id="nickname" maxlength="20" placeholder="Entre ton pseudo"><button type="submit">Enregistrer mon pseudo</button></form><p class="muted" id="profileStatus"></p></section>
 <section class="panel tabview" id="view-portefeuille"><div class="section-title"><h2>💼 Portefeuille</h2><span class="pill">Pièces fictives</span></div><div class="stats"><div class="stat"><b id="walletCoins">0</b><span>PIÈCES</span></div><div class="stat"><b>0,00 €</b><span>ARGENT RÉEL</span></div></div><div class="notice">Les pièces sont uniquement des points de jeu. Elles ne valent pas de l'argent et ne sont pas convertibles en euros. Aucun paiement, dépôt ou retrait réel n'est activé. Toute future fonctionnalité financière nécessitera une étude juridique, des contrôles anti-fraude et un prestataire de paiement adapté.</div></section>
 </main><aside class="rightcol"><section class="panel"><div class="section-title"><h2>⚡ Améliorations</h2><span class="pill">Boutique</span></div>
 <div class="upgrade"><div class="upgrade-head"><b>🖱️ Clic renforcé</b><b id="clickCost">25</b></div><p>Augmente tes gains à chaque clic de +1.</p><div class="line"><small class="muted">Niveau <b id="clickLevel">0</b></small><button id="clickUpgrade">Acheter</button></div></div>
@@ -37,7 +37,29 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <section class="panel"><div class="section-title"><h2>📊 Progression</h2><span class="pill">Carrière</span></div><div class="line"><span class="muted">Progression du niveau</span><b id="levelText">0 / 100</b></div><div class="progress"><i id="levelProgress"></i></div><p class="muted">Gagne des pièces pour faire monter ton niveau.</p></section></aside></div>
 <div class="notice">Version 0.2 — Sauvegarde locale sur cet appareil. Les comptes en ligne, le classement mondial et les paiements ne sont pas encore activés.</div>
 <footer class="footer">Money Clicker · Version 0.2 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
+  sendPasswordResetEmail, signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAZiQSlZ14BY6MYEiSZ9dklgyEPEHpBCuE",
+  authDomain: "money-clicker-94e69.firebaseapp.com",
+  projectId: "money-clicker-94e69",
+  storageBucket: "money-clicker-94e69.firebasestorage.app",
+  messagingSenderId: "956657814537",
+  appId: "1:956657814537:web:07b56b4890b8df71b3bcd8",
+  measurementId: "G-MEN4Q1H6R1"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
 const defaults={points:0,clicks:0,level:0,earned:0,auto:0,mult:0,missions:{first:false,capital:false,business:false},dailyDate:"",nickname:"Joueur"};
 let s={...defaults};
 try{const old=JSON.parse(localStorage.getItem("moneyClickerSave")||"null");if(old)s={...defaults,...old,missions:{...defaults.missions,...(old.missions||{})}}}catch(e){}
@@ -61,6 +83,35 @@ const today=new Date().toLocaleDateString("en-CA"),claimed=s.dailyDate===today;$
 $("playerName").textContent=s.nickname||"Joueur";$("avatar").textContent=(s.nickname||"J").charAt(0).toUpperCase();$("nickname").value=s.nickname||"";
 $("leaderboard").innerHTML=[{name:s.nickname||"Toi",score:s.points,me:true},{name:"Alex (exemple)",score:2450},{name:"Emma (exemple)",score:1890},{name:"Lucas (exemple)",score:1250}].sort((a,b)=>b.score-a.score).map((p,i)=>'<div class="leader-row"><b>'+["🥇","🥈","🥉","⭐"][i]+" "+escapeHtml(p.name)+(p.me?" (toi)":"")+'</b><span>'+fmt(p.score)+" pièces</span></div>").join("");
 }
+function authMessage(message,isError=false){const el=$("authStatus");el.textContent=message;el.style.color=isError?"#ffadad":"var(--muted)"}
+function explainAuthError(error){
+const messages={
+"auth/email-already-in-use":"Cette adresse e-mail possède déjà un compte. Essaie de te connecter.",
+"auth/invalid-email":"Cette adresse e-mail n'est pas valide.",
+"auth/weak-password":"Choisis un mot de passe d'au moins 6 caractères.",
+"auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect.",
+"auth/user-disabled":"Ce compte a été désactivé.",
+"auth/popup-closed-by-user":"La fenêtre Google a été fermée avant la fin de la connexion.",
+"auth/popup-blocked":"Ton navigateur a bloqué la fenêtre Google. Autorise les fenêtres surgissantes puis réessaie.",
+"auth/unauthorized-domain":"Ce domaine n'est pas autorisé dans Firebase Authentication.",
+"auth/network-request-failed":"Connexion réseau impossible. Vérifie ta connexion Internet."
+};
+return messages[error.code]||"Une erreur est survenue ("+(error.code||"inconnue")+"). Vérifie la configuration Firebase puis réessaie.";
+}
+async function runAuth(action){
+authMessage("Connexion en cours…");
+try{await action();}catch(error){authMessage(explainAuthError(error),true);}
+}
+$("registerBtn").addEventListener("click",()=>runAuth(()=>createUserWithEmailAndPassword(auth,$("authEmail").value.trim(),$("authPassword").value)));
+$("loginBtn").addEventListener("click",()=>runAuth(()=>signInWithEmailAndPassword(auth,$("authEmail").value.trim(),$("authPassword").value)));
+$("googleBtn").addEventListener("click",()=>runAuth(()=>signInWithPopup(auth,googleProvider)));
+$("resetPasswordBtn").addEventListener("click",()=>runAuth(async()=>{const email=$("authEmail").value.trim();if(!email)throw Object.assign(new Error("Saisis ton adresse e-mail."),{code:"auth/invalid-email"});await sendPasswordResetEmail(auth,email);authMessage("E-mail de réinitialisation envoyé. Vérifie ta boîte de réception.");}));
+$("logoutBtn").addEventListener("click",()=>runAuth(()=>signOut(auth)));
+onAuthStateChanged(auth,user=>{
+$("logoutBtn").hidden=!user;
+if(user){authMessage("Connecté : "+(user.email||"compte Google"));$("authEmail").value=user.email||"";$("authPassword").value="";}
+else authMessage("Non connecté. Tu peux créer un compte ou te connecter.");
+});
 $("clickBtn").addEventListener("click",()=>{earn(clickPower());s.clicks++;save()});
 $("clickUpgrade").addEventListener("click",()=>{if(s.points>=clickCost()){s.points-=clickCost();s.level++;save();toast("Clic renforcé !")}});
 $("autoUpgrade").addEventListener("click",()=>{if(s.points>=autoCost()){s.points-=autoCost();s.auto++;save();toast("Entreprise améliorée !")}});
