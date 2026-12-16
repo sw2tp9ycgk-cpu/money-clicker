@@ -473,12 +473,34 @@ function initPrehistoricWorld(){
  // Zone d’eau exacte des lacs, utilisée pour exclure toute végétation et tout rocher.
  const isInsideLake=(x,z,margin=0)=>lakeSpecs.some(([lx,lz,rx,rz])=>Math.pow((x-lx)/Math.max(1,rx*.72+margin),2)+Math.pow((z-lz)/Math.max(1,rz*.72+margin),2)<1);
  lakeSpecs.forEach(([lx,lz,rx,rz,depth],index)=>{
-  const lakeGeo=new THREE.CircleGeometry(1,64);
-  lakeGeo.rotateX(-Math.PI/2);
-  const lake=new THREE.Mesh(lakeGeo,lakeMaterial);
-  lake.scale.set(rx*.72,1,rz*.72);
-  lake.position.set(lx,terrainHeight(lx,lz)+depth*.73,lz);
-  lake.receiveShadow=true;scene.add(lake);
+  const waterLevel=terrainHeight(lx,lz)+depth*.73;
+  // Rive en pente douce et contour irrégulier.
+  const shoreGeo=new THREE.BufferGeometry(),shoreVerts=[],shoreIndices=[],segments=96;
+  for(let ring=0;ring<2;ring++)for(let j=0;j<=segments;j++){
+   const a=j/segments*Math.PI*2;
+   const wobble=1+.045*Math.sin(a*3+index)*Math.cos(a*2-index*.7)+.025*Math.sin(a*7+index*1.8);
+   const radius=ring===0?.70:.99,x=lx+Math.cos(a)*rx*radius*wobble*.72,z=lz+Math.sin(a)*rz*radius*wobble*.72;
+   shoreVerts.push(x,ring===0?waterLevel-.015:terrainHeight(x,z)+.035,z);
+  }
+  for(let j=0;j<segments;j++)shoreIndices.push(j,j+1,segments+1+j+1,j,segments+1+j+1,segments+1+j);
+  shoreGeo.setAttribute("position",new THREE.Float32BufferAttribute(shoreVerts,3));shoreGeo.setIndex(shoreIndices);shoreGeo.computeVertexNormals();
+  const shoreMat=new THREE.MeshStandardMaterial({color:index%2?0x9b906d:0xa99a76,roughness:1,side:THREE.DoubleSide});
+  const shoreMesh=new THREE.Mesh(shoreGeo,shoreMat);shoreMesh.receiveShadow=true;scene.add(shoreMesh);
+  // Surface d'eau organique, sans bord circulaire artificiel.
+  const lakeGeo=new THREE.CircleGeometry(1,96),lakePos=lakeGeo.attributes.position;
+  for(let j=0;j<lakePos.count;j++){
+   const vx=lakePos.getX(j),vz=lakePos.getY(j),a=Math.atan2(vz,vx);
+   const wobble=1+.045*Math.sin(a*3+index)*Math.cos(a*2-index*.7)+.025*Math.sin(a*7+index*1.8);
+   lakePos.setXY(j,vx*wobble,vz*wobble);
+  }
+  lakePos.needsUpdate=true;lakeGeo.computeVertexNormals();lakeGeo.rotateX(-Math.PI/2);
+  const lake=new THREE.Mesh(lakeGeo,lakeMaterial);lake.scale.set(rx*.70,1,rz*.70);lake.position.set(lx,waterLevel,lz);lake.receiveShadow=true;scene.add(lake);
+  // Reflets doux et allongés sur la surface.
+  const glintMat=new THREE.MeshBasicMaterial({color:0xb8d8d0,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
+  for(let k=0;k<4;k++){
+   const glint=new THREE.Mesh(new THREE.CircleGeometry(1,24),glintMat);glint.rotation.x=-Math.PI/2;
+   glint.scale.set(rx*(.10+k*.025),rz*.018,1);glint.position.set(lx+(k-1.5)*rx*.19,waterLevel+.025,lz+Math.sin(k*2+index)*rz*.12);scene.add(glint);
+  }
  });
  const riverBed=riverRibbon(4.7,.42,new THREE.MeshStandardMaterial({color:0x514b3c,roughness:1,side:THREE.DoubleSide}));
  // Berges graduelles : sable humide, terre sombre et eau aux bords irréguliers.
