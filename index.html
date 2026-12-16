@@ -256,7 +256,12 @@ function makeAnimal(THREE,kind,x,z,scale=1){
  }else if(isDeer){
   for(const side of [-1,1]){const antler=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.85,7),ivory);antler.position.set(side*.38,2.95,-.85);antler.rotation.z=side*-.2;group.add(antler);for(let j=0;j<2;j++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.38,6),ivory);tine.position.set(side*(.4+j*.13),3.12+j*.12,-.85);tine.rotation.z=side*.65;group.add(tine);}}
  }
- group.position.set(x,terrainHeight(x,z),z);
+ // Détails anatomiques supplémentaires pour casser l'aspect de figurine lisse.
+  if(isMammoth){sphere(group,dark,[0,1.9,-1.92],[.12,.1,.08]);for(const side of [-1,1])sphere(group,mat,[side*.67,1.95,-1.12],[.19,.25,.13]);}
+  else if(isBison){sphere(group,dark,[0,1.93,-2.02],[.32,.27,.25]);sphere(group,mat,[0,1.45,-.48],[.92,.88,.72]);for(const side of [-1,1])sphere(group,mat,[side*.76,2.25,-1.25],[.23,.18,.3]);}
+  else if(isDeer){sphere(group,mat,[0,1.86,-1.37],[.36,.34,.38]);for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.48,8),mat);ear.position.set(side*.55,2.36,-.75);ear.rotation.z=side*-.9;group.add(ear);for(let k=0;k<4;k++)sphere(group,ivory,[side*(.35+(k%2)*.13),1.85+Math.floor(k/2)*.17,.25+(k%2)*.18],[.055,.07,.07]);}}
+  else if(isWolf){sphere(group,dark,[0,1.57,-1.38],[.27,.2,.39]);for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.11,.34,8),dark);ear.position.set(side*.28,2.12,-.98);ear.rotation.z=side*-.16;group.add(ear);}}
+  group.position.set(x,terrainHeight(x,z),z);
  group.scale.setScalar(scale);
  group.userData.legs=legs;
  group.userData.phase=Math.random()*6;
@@ -296,10 +301,12 @@ function initPrehistoricWorld(){
  // Texture de sol procédurale : fines variations de terre, mousse et herbes, sans image externe.
  const texSize=512,texData=new Uint8Array(texSize*texSize*4);
  let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
- for(let p=0;p<texSize*texSize;p++){
-  const n=texRand(),grain=texRand(),i=p*4;
-  const shade=194+Math.floor(n*48)+(grain>.94?18:0);
-  texData[i]=shade+(grain>.91?7:0);texData[i+1]=shade+(grain<.5?5:0);texData[i+2]=shade-14;texData[i+3]=255;
+ for(let y=0;y<texSize;y++)for(let x=0;x<texSize;x++){
+  const p=y*texSize+x,i=p*4,n=texRand(),grain=texRand();
+  const broad=Math.sin(x*.027+Math.sin(y*.019)*2.1)*.5+Math.sin(y*.033+x*.011)*.5;
+  const mottling=Math.sin(x*.11+Math.sin(y*.07)*1.8)*.5+Math.cos(y*.13-x*.06)*.5;
+  const shade=174+broad*17+mottling*13+n*24+(grain>.985?24:0);
+  texData[i]=Math.max(0,Math.min(255,shade+5));texData[i+1]=Math.max(0,Math.min(255,shade+18));texData[i+2]=Math.max(0,Math.min(255,shade-2));texData[i+3]=255;
  }
  const groundTexture=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);
  groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;groundTexture.repeat.set(24,24);groundTexture.magFilter=THREE.LinearFilter;groundTexture.minFilter=THREE.LinearMipmapLinearFilter;groundTexture.generateMipmaps=true;groundTexture.colorSpace=THREE.SRGBColorSpace;groundTexture.needsUpdate=true;
@@ -325,6 +332,12 @@ function initPrehistoricWorld(){
  const riverBed=riverRibbon(4.5,.42,new THREE.MeshStandardMaterial({color:0x756d50,roughness:1,side:THREE.DoubleSide}));
  const shore=riverRibbon(5.15,.16,new THREE.MeshStandardMaterial({color:0xaaa07b,roughness:1,side:THREE.DoubleSide}));
  const water=riverRibbon(2.15,.12,new THREE.MeshStandardMaterial({color:0x397d83,roughness:.3,metalness:.04,transparent:true,opacity:.88,side:THREE.DoubleSide}));
+  // Galets et roseaux dispersés le long des berges.
+  const pebbleMat=[0x817d6e,0xaaa18b,0x625f55].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  for(let i=0;i<180;i++){const t=rand(),side=rand()<.5?-1:1,p=riverCurve.getPointAt(t),tan=riverCurve.getTangentAt(t),nx=-tan.z,nz=tan.x,d=4.8+rand()*2.2,rad=.08+rand()*.28,stone=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),pebbleMat[Math.floor(rand()*pebbleMat.length)]),sx=p.x+nx*side*d,sz=p.z+nz*side*d;stone.position.set(sx,terrainHeight(sx,sz)+rad*.35,sz);stone.scale.set(rad*1.5,rad*.55,rad);stone.rotation.set(rand(),rand()*6,rand());stone.castShadow=true;scene.add(stone);}
+  const reedMat=new THREE.MeshStandardMaterial({color:0x667344,roughness:1});
+  for(let i=0;i<95;i++){const t=rand(),side=rand()<.5?-1:1,p=riverCurve.getPointAt(t),tan=riverCurve.getTangentAt(t),nx=-tan.z,nz=tan.x,d=3.1+rand()*1.7,x=p.x+nx*side*d,z=p.z+nz*side*d,h=terrainHeight(x,z),reed=new THREE.Group();for(let j=0;j<3;j++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.8+rand()*.65,5),reedMat);blade.position.set((rand()-.5)*.24,.4+rand()*.15,(rand()-.5)*.24);blade.rotation.z=(rand()-.5)*.42;reed.add(blade);}reed.position.set(x,h,z);scene.add(reed);}
+ 
  // Forêt réaliste optimisée : troncs et couronnes feuillues instanciés.
  const treeMaterials=[0x203e29,0x294d30,0x355d38,0x426b40,0x536f43].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
  const trunkMat=new THREE.MeshStandardMaterial({color:0x59402a,roughness:1});
