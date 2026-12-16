@@ -638,7 +638,7 @@ function renderWorld(){
 }
 function changeWorldZoom(delta){if(!prehistoricScene)return;prehistoricScene.zoom(delta>0?.88:1.14);}
 function centerWorldMap(){if(prehistoricScene)prehistoricScene.center();}
-function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
+let toastTimer=null;function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),5000)}
 function save(){
   localStorage.setItem("moneyClickerSave",JSON.stringify(s));
   render();
