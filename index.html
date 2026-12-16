@@ -224,12 +224,12 @@ function makeAnimal(THREE,kind,x,z,scale=1){
  const headPos=isMammoth?[0,2.12,-1.12]:isBison?[0,2.12,-1.45]:isWolf?[0,1.62,-.9]:[0,2.12,-.82];
  const headSize=isMammoth?[.72,.8,.78]:isBison?[.72,.72,.7]:isWolf?[.43,.44,.55]:[.55,.62,.65];
  sphere(group,mat,[0,1.35,0],body);sphere(group,mat,headPos,headSize);
- const legs=[],legXs=isMammoth?.83:isBison?.66:.43,legZ=isMammoth?1.12:isBison?.95:.78;
+ const legs=[],legXs=isMammoth? .83:isBison? .66:.43,legZ=isMammoth?1.12:isBison? .95:.78;
  for(const sx of [-legXs,legXs])for(const sz of [-legZ,legZ]){
-  const leg=sphere(group,mat,[sx,.61,sz],[isMammoth?.23:.15,isMammoth?.68:.55,isMammoth?.22:.16]);legs.push(leg);
-  sphere(group,dark,[sx,.12,sz],[isMammoth?.25:.17,.16,isMammoth?.24:.18]);
+  const leg=sphere(group,mat,[sx,.61,sz],[isMammoth? .23:.15,isMammoth? .68:.55,isMammoth? .22:.16]);legs.push(leg);
+  sphere(group,dark,[sx,.12,sz],[isMammoth? .25:.17,.16,isMammoth? .24:.18]);
  }
- for(const side of [-1,1])sphere(group,eyeMat,[side*(isWolf?.37:.43),headPos[1]+.12,headPos[2]-.34],[.075,.085,.055]);
+ for(const side of [-1,1])sphere(group,eyeMat,[side*(isWolf? .37:.43),headPos[1]+.12,headPos[2]-.34],[.075,.085,.055]);
  if(kind==="mammoth"){
   sphere(group,mat,[0,1.55,-1.55],[.38,.58,.38]);
   for(const side of [-1,1]){
@@ -243,7 +243,7 @@ function makeAnimal(THREE,kind,x,z,scale=1){
  }else if(kind==="deer"){
   for(const side of [-1,1]){const antler=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.85,7),ivory);antler.position.set(side*.38,2.95,-.85);antler.rotation.z=side*-.2;group.add(antler);for(let j=0;j<2;j++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.38,6),ivory);tine.position.set(side*(.4+j*.13),3.12+j*.12,-.85);tine.rotation.z=side*.65;group.add(tine);}}
  }else{
-  const tail=sphere(group,mat,[0,isWolf?1.35:1.55,1.45],[isWolf?.12:.16,isWolf?.14:.16,isWolf?.48:.55]);tail.rotation.x=-.5;
+  const tail=sphere(group,mat,[0,isWolf?1.35:1.55,1.45],[isWolf? .12:.16,isWolf? .14:.16,isWolf? .48:.55]);tail.rotation.x=-.5;
   if(isWolf){for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.14,.42,8),mat);ear.position.set(side*.28,2.02,-1.03);ear.rotation.z=side*-.18;group.add(ear);}sphere(group,dark,[0,1.58,-1.36],[.23,.2,.4]);}
  }
  if(isMammoth){
@@ -358,7 +358,7 @@ function renderWorld(){
  $("worldZoomOut").onclick=()=>changeWorldZoom(-1);
  $("worldCenter").onclick=centerWorldMap;
 }
-function changeWorldZoom(delta){if(!prehistoricScene)return;const c=prehistoricScene.camera;const factor=delta>0?.88:1.14;c.position.multiplyScalar(factor);c.lookAt(0,1,0);}
+function changeWorldZoom(delta){if(!prehistoricScene)return;const c=prehistoricScene.camera;const factor=delta>0? .88:1.14;c.position.multiplyScalar(factor);c.lookAt(0,1,0);}
 function centerWorldMap(){if(prehistoricScene){prehistoricScene.camera.position.set(45,34,58);prehistoricScene.camera.lookAt(0,1,0);}}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
 function save(){
