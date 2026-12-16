@@ -198,24 +198,38 @@ function updateEventDisplay(){
 /* Nouveau monde 3D : paysage préhistorique continu, indépendant de l'ancienne carte 2D. */
 const worldTerrain=(x,y)=>({id:"wild",name:"Vallée préhistorique",icon:"🌿"});
 let prehistoricScene=null;
+function worldNoise(x,z,seed=0){
+ const hash=(ix,iz)=>{let n=Math.imul(ix,374761393)+Math.imul(iz,668265263)+Math.imul(seed+31,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
+ const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz);
+ const a=hash(ix,iz),b=hash(ix+1,iz),d=hash(ix,iz+1),e=hash(ix+1,iz+1);
+ return (a+(b-a)*sx)*(1-sz)+(d+(e-d)*sx)*sz;
+}
 function terrainHeight(x,z){
- const hills=Math.sin(x*.038+Math.sin(z*.027)*1.8)*2.1+Math.cos(z*.045-x*.018)*1.7;
- const ridge=Math.max(0,Math.sin(x*.014+z*.009)*.5+.5);
- const mountain=Math.pow(ridge,3)*Math.max(0,Math.sin(z*.021+1.3)) * 13;
- const foothill=Math.max(0,Math.sin(x*.075+z*.05)) * 1.3;
- const valley=Math.exp(-Math.pow((x+z*.23-8)/17,2))*-2.2;
- return hills+mountain+foothill+valley;
+ const broad=worldNoise(x*.018,z*.018,4)*2-1;
+ const middle=worldNoise(x*.052,z*.052,8)*2-1;
+ const detail=worldNoise(x*.16,z*.16,13)*2-1;
+ const ridgeNoise=1-Math.abs(worldNoise(x*.027,z*.027,22)*2-1);
+ const ridgeLine=Math.max(0,Math.sin(x*.019+z*.013+worldNoise(x*.01,z*.01,7)*2)*.5+.5);
+ const mountain=Math.pow(ridgeLine,3.8)*Math.pow(ridgeNoise,1.35)*25;
+ const foothills=Math.pow(Math.max(0,worldNoise(x*.035,z*.035,16)-.38),1.5)*12;
+ const valley=-Math.exp(-Math.pow((z-(Math.sin(x*.024)*12+4))/16,2))*3.8;
+ return broad*5.2+middle*2.6+detail*.48+mountain+foothills+valley;
 }
 function makeAnimal(THREE,kind,x,z,scale=1){
  const group=new THREE.Group(),fur=kind==="mammoth"?0x756047:kind==="bison"?0x4c382b:kind==="deer"?0x98704a:0x77766b;
- const mat=new THREE.MeshStandardMaterial({color:fur,roughness:.92}),dark=new THREE.MeshStandardMaterial({color:0x33271e,roughness:1}),ivory=new THREE.MeshStandardMaterial({color:0xe6d6b3,roughness:.55});
- const sphere=(parent,m,pos,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),m);o.position.set(...pos);o.scale.set(...sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
- sphere(group,mat,[0,1.35,0],kind==="mammoth"?[1.35,1.05,1.8]:kind==="bison"?[1.05,1.05,1.55]:[.66,.72,1.15]);
- sphere(group,mat,[0,2.12,kind==="deer"?-.82:-1.12],kind==="mammoth"?[.72,.8,.78]:[.55,.62,.65]);
- const legs=[];
- for(const sx of [-.62,.62])for(const sz of [-.95,.95]){
-  const leg=sphere(group,dark,[sx,.62,sz],[.19,.67,.2]);legs.push(leg);
+ const mat=new THREE.MeshStandardMaterial({color:fur,roughness:1}),dark=new THREE.MeshStandardMaterial({color:0x29231d,roughness:1}),ivory=new THREE.MeshStandardMaterial({color:0xe6d6b3,roughness:.62}),eyeMat=new THREE.MeshStandardMaterial({color:0x17130f,roughness:.3});
+ const sphere=(parent,m,pos,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),m);o.position.set(...pos);o.scale.set(...sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
+ const isMammoth=kind==="mammoth",isBison=kind==="bison",isDeer=kind==="deer",isWolf=kind==="wolf";
+ const body=isMammoth?[1.35,1.05,1.8]:isBison?[1.05,1.05,1.55]:isWolf?[.58,.57,1.05]:[.66,.72,1.15];
+ const headPos=isMammoth?[0,2.12,-1.12]:isBison?[0,2.12,-1.45]:isWolf?[0,1.62,-.9]:[0,2.12,-.82];
+ const headSize=isMammoth?[.72,.8,.78]:isBison?[.72,.72,.7]:isWolf?[.43,.44,.55]:[.55,.62,.65];
+ sphere(group,mat,[0,1.35,0],body);sphere(group,mat,headPos,headSize);
+ const legs=[],legXs=isMammoth?.83:isBison?.66:.43,legZ=isMammoth?1.12:isBison?.95:.78;
+ for(const sx of [-legXs,legXs])for(const sz of [-legZ,legZ]){
+  const leg=sphere(group,mat,[sx,.61,sz],[isMammoth?.23:.15,isMammoth?.68:.55,isMammoth?.22:.16]);legs.push(leg);
+  sphere(group,dark,[sx,.12,sz],[isMammoth?.25:.17,.16,isMammoth?.24:.18]);
  }
+ for(const side of [-1,1])sphere(group,eyeMat,[side*(isWolf?.37:.43),headPos[1]+.12,headPos[2]-.34],[.075,.085,.055]);
  if(kind==="mammoth"){
   sphere(group,mat,[0,1.55,-1.55],[.38,.58,.38]);
   for(const side of [-1,1]){
@@ -229,9 +243,19 @@ function makeAnimal(THREE,kind,x,z,scale=1){
  }else if(kind==="deer"){
   for(const side of [-1,1]){const antler=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.85,7),ivory);antler.position.set(side*.38,2.95,-.85);antler.rotation.z=side*-.2;group.add(antler);for(let j=0;j<2;j++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.38,6),ivory);tine.position.set(side*(.4+j*.13),3.12+j*.12,-.85);tine.rotation.z=side*.65;group.add(tine);}}
  }else{
-  const tail=sphere(group,mat,[0,1.55,1.65],[.16,.16,.55]);tail.rotation.x=-.5;
+  const tail=sphere(group,mat,[0,isWolf?1.35:1.55,1.45],[isWolf?.12:.16,isWolf?.14:.16,isWolf?.48:.55]);tail.rotation.x=-.5;
+  if(isWolf){for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.14,.42,8),mat);ear.position.set(side*.28,2.02,-1.03);ear.rotation.z=side*-.18;group.add(ear);}sphere(group,dark,[0,1.58,-1.36],[.23,.2,.4]);}
  }
- group.position.set(x,terrainHeight(x,z),z);group.scale.setScalar(scale);group.userData.legs=legs;group.userData.phase=Math.random()*6;return group;
+ if(isMammoth){
+  for(const side of [-1,1]){sphere(group,mat,[side*.77,2.08,-1.05],[.3,.42,.12]);}
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.22,.95,12),mat);trunk.position.set(0,1.48,-1.85);trunk.rotation.x=-.25;group.add(trunk);
+  for(let j=0;j<5;j++){const tuft=sphere(group,mat,[(j-2)*.23,1.95,1.15],[.25,.28,.45]);tuft.rotation.z=(j-2)*.12;}
+ }else if(isBison){
+  sphere(group,mat,[0,1.85,-.8],[.86,.8,.78]);
+  for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.14,.68,12),ivory);horn.position.set(side*.66,2.5,-1.45);horn.rotation.z=side*-.8;group.add(horn);}
+ }else if(isDeer){
+  for(const side of [-1,1]){const antler=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.85,7),ivory);antler.position.set(side*.38,2.95,-.85);antler.rotation.z=side*-.2;group.add(antler);for(let j=0;j<2;j++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.38,6),ivory);tine.position.set(side*(.4+j*.13),3.12+j*.12,-.85);tine.rotation.z=side*.65;group.add(tine);}}
+ }
 }
 function initPrehistoricWorld(){
  const THREE=window.THREE;
@@ -255,10 +279,12 @@ function initPrehistoricWorld(){
  const pos=geo.attributes.position,colors=[];
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=terrainHeight(x,z);pos.setY(i,h);
-  const wet=Math.max(0,1-Math.abs(z-(Math.sin(x*.035)*8+3))/5),high=Math.max(0,Math.min(1,(h-7)/10));
-  const grass=new THREE.Color().setRGB(.24+wet*.08-high*.08,.34+wet*.07-high*.09,.16+wet*.025-high*.08);
-  const rock=new THREE.Color(0x77766d);grass.lerp(rock,high*.88);
-  const grain=(Math.sin(x*3.1+z*2.7)*Math.sin(z*4.3)*.018);grass.offsetHSL(0,0,grain);colors.push(grass.r,grass.g,grass.b);
+  const riverLine=Math.sin(x*.035)*8+3,wet=Math.max(0,1-Math.abs(z-riverLine)/13),high=Math.max(0,Math.min(1,(h-5)/17));
+  const variation=worldNoise(x*.42,z*.42,51)*.08+worldNoise(x*.12,z*.12,72)*.08;
+  const grassColor=new THREE.Color().setRGB(.20+wet*.09+variation,.29+wet*.10+variation,.13+wet*.035+variation*.35);
+  const rock=new THREE.Color(0x77766d);grassColor.lerp(rock,high*.94);
+  if(h<-.5)grassColor.lerp(new THREE.Color(0x8c8060),Math.min(.6,(-h)*.12));
+  colors.push(grassColor.r,grassColor.g,grassColor.b);
  }
  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=true;scene.add(ground);
@@ -267,25 +293,42 @@ function initPrehistoricWorld(){
  const riverCurve=new THREE.CatmullRomCurve3(points);
  const bank=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,300,3.5,8,false),new THREE.MeshStandardMaterial({color:0x9b9978,roughness:1}));bank.position.y=-.12;scene.add(bank);
  const water=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,300,2.55,12,false),new THREE.MeshStandardMaterial({color:0x397d83,roughness:.22,metalness:.12,transparent:true,opacity:.94}));water.position.y=.12;water.receiveShadow=true;scene.add(water);
- // Arbres 3D : troncs, branches et plusieurs étages de feuillage.
- const treeMaterials=[0x24452b,0x315c36,0x3e6940,0x526f43].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
- const trunkMat=new THREE.MeshStandardMaterial({color:0x60452c,roughness:1});
+ // Forêt réaliste optimisée : troncs et couronnes feuillues instanciés.
+ const treeMaterials=[0x203e29,0x294d30,0x355d38,0x426b40,0x536f43].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x59402a,roughness:1});
  let seed=9031;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- for(let i=0;i<680;i++){
-  const x=(rand()-.5)*205,z=(rand()-.5)*205,riverZ=Math.sin(x*.035)*8+3;
-  if(Math.abs(z-riverZ)<6)continue;
-  const h=terrainHeight(x,z);if(h>14&&rand()<.8)continue;
-  const tree=new THREE.Group(),height=4.2+rand()*5.8,radius=.65+rand()*.65;
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,height*.46,7),trunkMat);trunk.position.y=height*.23;trunk.castShadow=true;tree.add(trunk);
-  for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry(radius*(1.55-j*.25),height*(.48-j*.07),8),treeMaterials[Math.floor(rand()*treeMaterials.length)]);crown.position.y=height*(.43+j*.17);crown.rotation.y=rand()*6.28;crown.castShadow=true;tree.add(crown);}
-  tree.position.set(x,h,z);tree.rotation.y=rand()*6.28;const s=.72+rand()*.8;tree.scale.set(s,s,s);scene.add(tree);
+ const treeCount=1250,trunkGeo=new THREE.CylinderGeometry(.13,.34,1,7),leafGeo=new THREE.SphereGeometry(1,9,7);
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);
+ const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*3));
+ const dummy=new THREE.Object3D();let trunkN=0;const crownN=[0,0,0,0,0];
+ for(let i=0;i<treeCount;i++){
+  const x=(rand()-.5)*208,z=(rand()-.5)*208,riverZ=Math.sin(x*.035)*8+3;
+  const h=terrainHeight(x,z),distanceRiver=Math.abs(z-riverZ);
+  if(distanceRiver<5.5||h>24&&rand()<.72)continue;
+  const height=4.8+rand()*6.8,radius=.9+rand()*1.25,scale=.72+rand()*.9,rotation=rand()*6.28;
+  dummy.position.set(x,h+height*.24*scale,z);dummy.rotation.set(0,rotation,0);dummy.scale.set(scale,height*.48*scale,scale);dummy.updateMatrix();trunks.setMatrixAt(trunkN++,dummy.matrix);
+  // Couronne en trois masses organiques, pas de cônes géométriques répétitifs.
+  for(let layer=0;layer<3;layer++){
+   const materialIndex=Math.floor(rand()*treeMaterials.length),mesh=crowns[materialIndex],n=crownN[materialIndex];
+   const offset=(rand()-.5)*.8,spread=radius*(1.15-layer*.17);
+   dummy.position.set(x+offset*scale,h+height*(.45+layer*.18)*scale,z+(rand()-.5)*.65*scale);
+   dummy.rotation.set((rand()-.5)*.25,rotation+rand()*.7,(rand()-.5)*.25);
+   dummy.scale.set(spread*scale,(height*.19+rand()*.55)*scale,spread*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
+  }
  }
+ trunks.count=trunkN;trunks.instanceMatrix.needsUpdate=true;trunks.castShadow=true;trunks.receiveShadow=true;scene.add(trunks);
+ crowns.forEach((mesh,i)=>{mesh.count=crownN[i];mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);});
  // Rochers, blocs d'éboulis et affleurements dans les hauteurs.
- const rockMat=new THREE.MeshStandardMaterial({color:0x77786f,roughness:1});
- for(let i=0;i<260;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210,h=terrainHeight(x,z);if(h<5&&rand()<.8)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+rand()*2.5,1),rockMat);rock.position.set(x,h+.5,z);rock.scale.y=.5+rand()*1.8;rock.rotation.set(rand(),rand()*6,rand());rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);}
- // Petites prairies, fougères et touffes végétales.
- const fernMat=new THREE.MeshStandardMaterial({color:0x64804a,roughness:1});
- for(let i=0;i<950;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210;if(Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;const h=terrainHeight(x,z),fern=new THREE.Mesh(new THREE.ConeGeometry(.18+rand()*.28,.8+rand()*.9,5),fernMat);fern.position.set(x,h+.4,z);fern.rotation.z=(rand()-.5)*.45;scene.add(fern);}
+ // Affleurements rocheux instanciés, regroupés surtout sur les hauteurs.
+ const rockMat=new THREE.MeshStandardMaterial({color:0x77766d,roughness:1});
+ const rockMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),rockMat,420);
+ for(let i=0;i<420;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210,h=terrainHeight(x,z);if(h<6&&rand()<.86)continue;dummy.position.set(x,h+.25,z);dummy.rotation.set(rand(),rand()*6,rand());const r=.35+rand()*2.3;dummy.scale.set(r,r*(.5+rand()),r*(.7+rand()*.7));dummy.updateMatrix();rockMesh.setMatrixAt(i,dummy.matrix);}
+ rockMesh.castShadow=true;rockMesh.receiveShadow=true;scene.add(rockMesh);
+ // Herbes, fougères et buissons bas en touffes variées.
+ const fernMat=new THREE.MeshStandardMaterial({color:0x71844a,roughness:1});
+ const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,5),fernMat,1450);
+ for(let i=0;i<1450;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210;if(Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;const h=terrainHeight(x,z),r=.12+rand()*.3;dummy.position.set(x,h+r*.5,z);dummy.rotation.set((rand()-.5)*.3,rand()*6,(rand()-.5)*.3);dummy.scale.set(r,r*2.5,r);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}
+ grass.instanceMatrix.needsUpdate=true;scene.add(grass);
  // Faune préhistorique : animaux 3D placés dans les clairières et les plaines.
  const animals=[];
  for(let i=0;i<20;i++){const x=(rand()-.5)*155,z=(rand()-.5)*155;const kind=i<7?"mammoth":i<13?"bison":i<18?"deer":"wolf";const a=makeAnimal(THREE,kind,x,z,kind==="mammoth"?1.2:.95);scene.add(a);animals.push(a);}
