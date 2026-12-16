@@ -80,7 +80,7 @@ body[data-theme="neon"] .tab.active{background:#66377c;color:#ffe7ff;border-colo
 <div class="stats"><div class="stat"><b id="perClick">1</b><span>PIÈCES / CLIC</span></div><div class="stat"><b id="perSecond">0</b><span>PIÈCES / SECONDE</span></div><div class="stat"><b id="level">1</b><span>NIVEAU</span></div></div>
 <div class="coin-wrap"><button class="coin" id="clickBtn" aria-label="Cliquer pour gagner des pièces">M$<small>CLIQUER</small></button></div><div class="gainline">Chaque clic rapporte <b id="gainLabel">1</b> pièce. Continue pour débloquer de nouvelles améliorations.</div>
 <div class="stats"><div class="stat"><b id="clicks">0</b><span>CLICS EFFECTUÉS</span></div><div class="stat"><b id="earned">0</b><span>PIÈCES GAGNÉES</span></div><div class="stat"><b id="nextLevel">100</b><span>PROCHAIN NIVEAU</span></div></div></section>
-<section class="panel tabview" id="view-monde"><div class="section-title"><h2>🌍 Ton monde préhistorique</h2><span class="pill" id="worldCount">1 territoire</span></div><p class="muted">Explore la carte en la faisant glisser. Utilise les boutons ou la molette pour zoomer. Sélectionne une terre voisine pour l’acheter.</p><div class="world-toolbar"><span class="world-hint">🖱️ Glisse pour explorer · 🔍 Zoom</span><div class="world-zoom"><button type="button" class="secondary" id="worldZoomOut">−</button><button type="button" class="secondary" id="worldZoomIn">+</button><button type="button" class="secondary" id="worldCenter">Recentrer</button></div></div><div id="worldViewport" class="world-viewport"><div id="worldMap" class="world-map"></div></div><div class="world-details mission" id="worldDetails"></div><p class="muted">Tes territoires seront sauvegardés avec ta progression. Connecte-toi à ton compte pour les retrouver sur tes autres appareils.</p></section>
+<section class="panel tabview" id="view-monde"><div class="section-title"><h2>🌍 Ton monde préhistorique</h2><span class="pill" id="worldCount">1 territoire</span></div><p class="muted">Vue du dessus : fais glisser pour déplacer la carte, et utilise les boutons ou la molette pour zoomer.</p><div class="world-toolbar"><span class="world-hint">🖱️ Glisser = déplacer · 🔍 Molette ou boutons = zoom</span><div class="world-zoom"><button type="button" class="secondary" id="worldZoomOut">−</button><button type="button" class="secondary" id="worldZoomIn">+</button><button type="button" class="secondary" id="worldCenter">Recentrer</button></div></div><div id="worldViewport" class="world-viewport"><div id="worldMap" class="world-map"></div></div><div class="world-details mission" id="worldDetails"></div><p class="muted">Tes territoires seront sauvegardés avec ta progression. Connecte-toi à ton compte pour les retrouver sur tes autres appareils.</p></section>
 <section class="panel tabview" id="view-missions"><div class="section-title"><h2>🎯 Missions et récompenses</h2><span class="pill">Objectifs</span></div>
 <div class="mission"><div class="line"><b>Premier pas</b><span class="reward">+50 pièces</span></div><p class="muted">Effectue 25 clics pour valider cette mission.</p><div class="progress"><i id="missionProgress"></i></div><div class="line"><small class="muted" id="missionCount">0 / 25 clics</small><button id="missionBtn" disabled>Récupérer</button></div></div>
 <div class="mission"><div class="line"><b>Petit capital</b><span class="reward">+100 pièces</span></div><p class="muted">Gagne 500 pièces au total.</p><div class="progress"><i id="capitalProgress"></i></div><div class="line"><small class="muted" id="capitalCount">0 / 500 pièces</small><button id="capitalBtn" disabled>Récupérer</button></div></div>
@@ -339,18 +339,21 @@ function initPrehistoricWorld(){
  for(let i=0;i<20;i++){const x=(rand()-.5)*155,z=(rand()-.5)*155;const kind=i<7?"mammoth":i<13?"bison":i<18?"deer":"wolf";const a=makeAnimal(THREE,kind,x,z,kind==="mammoth"?1.2:.95);scene.add(a);animals.push(a);}
  // Brume douce sur les lointains et horizon de vallée.
  const horizon=new THREE.Mesh(new THREE.PlaneGeometry(700,110),new THREE.MeshBasicMaterial({color:0xb6c9b8,transparent:true,opacity:.23,depthWrite:false}));horizon.position.set(0,30,-115);scene.add(horizon);
- const target=new THREE.Vector3(0,1,0);let azimuth=.68,elevation=.48,distance=75,drag=false,lastX=0,lastY=0;
- const updateCamera=()=>{elevation=Math.max(.12,Math.min(1.25,elevation));distance=Math.max(22,Math.min(145,distance));camera.position.set(target.x+Math.sin(azimuth)*Math.cos(elevation)*distance,target.y+Math.sin(elevation)*distance,target.z+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
+ const target=new THREE.Vector3(0,1,0);let distance=105,drag=false,lastX=0,lastY=0;
+ camera.up.set(0,0,-1);
+ const updateCamera=()=>{distance=Math.max(24,Math.min(190,distance));camera.position.set(target.x,target.y+distance,target.z+.001);camera.lookAt(target);};
  updateCamera();
  renderer.domElement.addEventListener("pointerdown",e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);renderer.domElement.style.cursor="grabbing";});
- renderer.domElement.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;azimuth-=dx*.004;elevation+=dy*.004;updateCamera();});
+ renderer.domElement.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;const scale=distance/Math.max(1,viewport.clientHeight);target.x-=dx*scale;target.z+=dy*scale;updateCamera();});
  const stop=()=>{drag=false;renderer.domElement.style.cursor="grab";};renderer.domElement.addEventListener("pointerup",stop);renderer.domElement.addEventListener("pointercancel",stop);
  renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();distance*=e.deltaY>0?1.09:.91;updateCamera();},{passive:false});
+ renderer.domElement.addEventListener("dblclick",()=>{target.set(0,1,0);distance=105;updateCamera();});
+
  let frame=0,alive=true;const animate=()=>{if(!alive)return;requestAnimationFrame(animate);frame+=.016;animals.forEach((a,i)=>{a.userData.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(frame*2.1+i+j*.8)*.16;});a.position.x+=Math.sin(frame*.22+i)*.0008;});water.material.opacity=.9+Math.sin(frame*1.1)*.035;renderer.render(scene,camera);};
  animate();
  const resize=()=>{if(!viewport.isConnected){alive=false;renderer.dispose();return;}const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};
  const observer=new ResizeObserver(resize);observer.observe(viewport);
- prehistoricScene={scene,camera,renderer,animals,observer};
+ prehistoricScene={scene,camera,renderer,animals,observer,zoom:(factor)=>{distance*=factor;updateCamera();},center:()=>{target.set(0,1,0);distance=105;updateCamera();}};
  $("worldCount").textContent="Vallée sauvage";
  $("worldDetails").innerHTML="<b>La vallée préhistorique</b><p class='muted'>Un monde sauvage à explorer. Observe les troupeaux, les forêts, les reliefs et la rivière.</p><span class='pill'>Ère préhistorique</span>";
 }
@@ -363,8 +366,8 @@ function renderWorld(){
  $("worldZoomOut").onclick=()=>changeWorldZoom(-1);
  $("worldCenter").onclick=centerWorldMap;
 }
-function changeWorldZoom(delta){if(!prehistoricScene)return;const c=prehistoricScene.camera;const factor=delta>0? .88:1.14;c.position.multiplyScalar(factor);c.lookAt(0,1,0);}
-function centerWorldMap(){if(prehistoricScene){prehistoricScene.camera.position.set(45,34,58);prehistoricScene.camera.lookAt(0,1,0);}}
+function changeWorldZoom(delta){if(!prehistoricScene)return;prehistoricScene.zoom(delta>0?.88:1.14);}
+function centerWorldMap(){if(prehistoricScene)prehistoricScene.center();}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
 function save(){
   localStorage.setItem("moneyClickerSave",JSON.stringify(s));
