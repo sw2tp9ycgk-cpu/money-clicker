@@ -157,7 +157,7 @@ const businessTypes=[{id:"lemonade",name:"Stand de limonade",icon:"🥤",base:50
 const businessCost=b=>Math.floor(b.base*Math.pow(1.32,s.businesses[b.id]||0));
 const achievementDefs=[{id:"firstClick",title:"Premier clic",desc:"Effectue ton tout premier clic.",goal:1,reward:25,metric:()=>s.clicks,unit:"clics"},{id:"click100",title:"Cliqueur régulier",desc:"Effectue 100 clics au total.",goal:100,reward:100,metric:()=>s.clicks,unit:"clics"},{id:"earned1000",title:"Petit épargnant",desc:"Gagne 1 000 pièces au total.",goal:1000,reward:200,metric:()=>s.earned,unit:"pièces gagnées"},{id:"firstBusiness",title:"Entrepreneur",desc:"Achète ton premier commerce ou entreprise.",goal:1,reward:100,metric:()=>businessTypes.reduce((n,b)=>n+(s.businesses[b.id]||0),0),unit:"investissements"},{id:"business10",title:"Grand patron",desc:"Possède 10 investissements.",goal:10,reward:1000,metric:()=>businessTypes.reduce((n,b)=>n+(s.businesses[b.id]||0),0),unit:"investissements"},{id:"millionaire",title:"Millionnaire",desc:"Possède 1 000 000 de pièces en même temps.",goal:1000000,reward:5000,metric:()=>s.points,unit:"pièces"}];
 const businessIncome=()=>businessTypes.reduce((sum,b)=>sum+(s.businesses[b.id]||0)*b.income,0);
-const totalIncome=()=>(s.auto+businessIncome()+10*advancedLevel("generator"))*ultimateMultiplier();
+const totalIncome=()=>(s.auto+businessIncome()+10*advancedLevel("generator")+100*advancedLevel("tycoon"))*ultimateMultiplier();
 const eventCycleMs=2*60*60*1000;
 const eventDefs=[
  {id:"doubleClick",name:"Clics doublés",description:"Chaque clic rapporte deux fois plus !",duration:15*60*1000,clickMultiplier:2,incomeMultiplier:1},
