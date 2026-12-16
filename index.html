@@ -274,7 +274,8 @@ function initPrehistoricWorld(){
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.setSize(viewport.clientWidth,viewport.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ renderer.setClearColor(0xa9c8c9,1);
  renderer.domElement.style.cssText="display:block;width:100%;height:100%;touch-action:none;cursor:grab";
  viewport.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdce9e4,0x59604b,2.1));
@@ -292,7 +293,17 @@ function initPrehistoricWorld(){
   colors.push(grassColor.r,grassColor.g,grassColor.b);
  }
  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
- const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=true;scene.add(ground);
+ // Texture de sol procédurale : fines variations de terre, mousse et herbes, sans image externe.
+ const texSize=512,texData=new Uint8Array(texSize*texSize*4);
+ let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
+ for(let p=0;p<texSize*texSize;p++){
+  const n=texRand(),grain=texRand(),i=p*4;
+  const shade=194+Math.floor(n*48)+(grain>.94?18:0);
+  texData[i]=shade+(grain>.91?7:0);texData[i+1]=shade+(grain<.5?5:0);texData[i+2]=shade-14;texData[i+3]=255;
+ }
+ const groundTexture=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);
+ groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;groundTexture.repeat.set(24,24);groundTexture.magFilter=THREE.LinearFilter;groundTexture.minFilter=THREE.LinearMipmapLinearFilter;groundTexture.generateMipmaps=true;groundTexture.colorSpace=THREE.SRGBColorSpace;groundTexture.needsUpdate=true;
+ const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture,roughness:1}));ground.receiveShadow=true;scene.add(ground);
  // Rivière en rubans de terrain : lit creusé, berges naturelles et eau peu profonde.
  const points=[];for(let i=0;i<=100;i++){const x=-112+i*2.24,z=Math.sin(x*.028)*7.2+Math.sin(x*.071+1.4)*1.6+2;points.push(new THREE.Vector3(x,terrainHeight(x,z),z));}
  const riverCurve=new THREE.CatmullRomCurve3(points,false,"centripetal");
