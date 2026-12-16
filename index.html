@@ -379,6 +379,19 @@ function initPrehistoricWorld(){
    scene.add(a);animals.push(a);
   }
  });
+ // Premier campement humain : trois abris, un foyer et six habitants.
+ const campGroup=new THREE.Group();scene.add(campGroup);
+ const woodMat=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1});
+ const hideMat=new THREE.MeshStandardMaterial({color:0x9b805b,roughness:1,side:THREE.DoubleSide});
+ const stoneMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1});
+ const makeHut=(x,z)=>{const h=new THREE.Mesh(new THREE.ConeGeometry(2.2,3.2,9,1,true),hideMat);h.position.set(x,terrainHeight(x,z)+1.6,z);campGroup.add(h);const frame=new THREE.Mesh(new THREE.ConeGeometry(2.28,3.3,7,1,true),woodMat);frame.position.copy(h.position);campGroup.add(frame);};
+ makeHut(-11,59);makeHut(3,63);makeHut(-4,71);
+ const fireX=-4,fireZ=61,fireY=terrainHeight(fireX,fireZ);
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=new THREE.Mesh(new THREE.DodecahedronGeometry(.4),stoneMat);r.position.set(fireX+Math.cos(a)*1.2,fireY+.25,fireZ+Math.sin(a)*1.2);campGroup.add(r);}
+ const flame=new THREE.Mesh(new THREE.ConeGeometry(.45,1.3,7),new THREE.MeshStandardMaterial({color:0xff8a26,emissive:0xff4b08,emissiveIntensity:2}));flame.position.set(fireX,fireY+.9,fireZ);campGroup.add(flame);
+ const fireLight=new THREE.PointLight(0xff8a35,3,16);fireLight.position.set(fireX,fireY+2,fireZ);campGroup.add(fireLight);
+ const people=[],skinMat=new THREE.MeshStandardMaterial({color:0x9b704f}),clothMats=[0x76513a,0x8c704d,0x555b43].map(color=>new THREE.MeshStandardMaterial({color}));
+ for(let i=0;i<6;i++){const p=new THREE.Group(),px=-4+(rand()-.5)*17,pz=65+(rand()-.5)*15;const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,4,8),clothMats[i%3]);torso.position.y=1.25;p.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),skinMat);head.position.y=2.02;p.add(head);const arms=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.55,3,6),skinMat);arm.position.set(side*.42,1.35,0);p.add(arm);arms.push(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,6),woodMat);leg.position.set(side*.16,.45,0);p.add(leg);legs.push(leg);}p.position.set(px,terrainHeight(px,pz),pz);p.userData={arms,legs,phase:rand()*6,homeX:px,homeZ:pz};campGroup.add(p);people.push(p);}
  // Brume douce sur les lointains et horizon de vallée.
  const horizon=new THREE.Mesh(new THREE.PlaneGeometry(700,110),new THREE.MeshBasicMaterial({color:0xb6c9b8,transparent:true,opacity:.23,depthWrite:false}));horizon.position.set(0,30,-115);scene.add(horizon);
  const target=new THREE.Vector3(0,1,0);let distance=105,drag=false,lastX=0,lastY=0;
@@ -443,6 +456,8 @@ function initPrehistoricWorld(){
    const hunting=animals.filter(a=>a.userData.ai.mode==="hunt"||a.userData.ai.mode==="stalk").length;
    $("worldDetails").innerHTML="<b>La vallée préhistorique</b><p class='muted'>"+animals.length+" animaux vivants : troupeaux en déplacement, recherche d'eau et interactions entre prédateurs et proies.</p><span class='pill'>💧 "+drinking+" près de l'eau</span> <span class='pill'>🏃 "+fleeing+" en fuite</span> <span class='pill'>🐺 "+hunting+" en chasse</span>";
   }
+  people.forEach((p,i)=>{const q=frame*.8+p.userData.phase;p.position.x=p.userData.homeX+Math.sin(q*.55+i)*1.25;p.position.z=p.userData.homeZ+Math.cos(q*.7+i)*1.15;p.position.y=terrainHeight(p.position.x,p.position.z)+Math.abs(Math.sin(q*2))*.035;p.userData.legs.forEach((l,j)=>l.rotation.x=Math.sin(q*2+j*Math.PI)*.18);p.userData.arms.forEach((a,j)=>a.rotation.x=Math.sin(q*2+j*Math.PI+Math.PI)*.12);});
+  flame.scale.set(.85+Math.sin(frame*13)*.12,.85+Math.sin(frame*9)*.18,.85+Math.sin(frame*11)*.1);fireLight.intensity=2.7+Math.sin(frame*12)*.55;
   water.material.opacity=.9+Math.sin(frame*1.1)*.035;renderer.render(scene,camera);
  };
  animate();
