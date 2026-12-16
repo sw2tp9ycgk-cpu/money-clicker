@@ -515,11 +515,28 @@ function initPrehistoricWorld(){
  branches.count=branchN;branches.instanceMatrix.needsUpdate=true;branches.castShadow=true;scene.add(branches);
  pines.count=pineN;pines.instanceMatrix.needsUpdate=true;pines.castShadow=true;pines.receiveShadow=true;scene.add(pines);
  crowns.forEach((mesh,i)=>{mesh.count=crownN[i];mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);});
- // Rochers, blocs d'éboulis et affleurements dans les hauteurs.
- // Affleurements rocheux instanciés, regroupés surtout sur les hauteurs.
- const rockMat=new THREE.MeshStandardMaterial({color:0x77766d,roughness:1});
- const rockMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),rockMat,420);
- for(let i=0;i<420;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210,h=terrainHeight(x,z);if(h<6&&rand()<.86)continue;dummy.position.set(x,h+.25,z);dummy.rotation.set(rand(),rand()*6,rand());const r=.35+rand()*2.3;dummy.scale.set(r,r*(.5+rand()),r*(.7+rand()*.7));dummy.updateMatrix();rockMesh.setMatrixAt(i,dummy.matrix);}
+ // Rochers naturels : amas de blocs de tailles, angles et teintes variés.
+ const rockMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const rockGeo=new THREE.IcosahedronGeometry(1,1);
+ const rockMesh=new THREE.InstancedMesh(rockGeo,rockMat,1260);
+ const rockTint=new THREE.Color();let rockN=0;
+ for(let i=0;i<420;i++){
+  const x=(rand()-.5)*210,z=(rand()-.5)*210,h=terrainHeight(x,z);
+  if(h<6&&rand()<.86)continue;
+  const clusterSize=.65+rand()*1.25,clusterRotation=rand()*Math.PI*2;
+  for(let j=0;j<3;j++){
+   const angle=clusterRotation+j*Math.PI*2/3+(rand()-.5)*.55;
+   const offset=(j===0?0:clusterSize*(.55+rand()*.45));
+   const rx=x+Math.cos(angle)*offset,rz=z+Math.sin(angle)*offset,rh=terrainHeight(rx,rz);
+   const size=j===0?.65+rand()*1.05:.3+rand()*.72;
+   dummy.position.set(rx,rh+size*.43,rz);
+   dummy.rotation.set(rand()*1.2,rand()*Math.PI*2,rand()*1.2);
+   dummy.scale.set(size*(.8+rand()*.55),size*(.55+rand()*.5),size*(.75+rand()*.6));
+   dummy.updateMatrix();rockMesh.setMatrixAt(rockN,dummy.matrix);
+   const shade=.78+rand()*.38;rockTint.setRGB(shade,shade*(.98+rand()*.05),shade*(.94+rand()*.08));rockMesh.setColorAt(rockN,rockTint);rockN++;
+  }
+ }
+ rockMesh.count=rockN;rockMesh.instanceMatrix.needsUpdate=true;if(rockMesh.instanceColor)rockMesh.instanceColor.needsUpdate=true;
  rockMesh.castShadow=true;rockMesh.receiveShadow=true;scene.add(rockMesh);
  // Herbes, fougères et buissons bas en touffes variées.
  const fernMat=new THREE.MeshStandardMaterial({color:0x71844a,roughness:1});
