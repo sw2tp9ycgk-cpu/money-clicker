@@ -205,55 +205,64 @@ function drawWorldLandscape(canvas,minX,minY,cols,rows){
  const size=76,w=cols*size,h=rows*size,dpr=Math.min(2,window.devicePixelRatio||1);
  canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+"px";canvas.style.height=h+"px";
  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
- // Peinture continue à travers toute la carte : aucune couleur n'est attribuée à une case.
- const step=3;
- for(let py=0;py<h;py+=step)for(let px=0;px<w;px+=step){
-  const wx=minX+(px+step/2)/size,wy=minY+(py+step/2)/size;
-  const elevation=worldNoise(wx,wy,3.8,11)*.58+worldNoise(wx,wy,1.35,17)*.28+worldNoise(wx,wy,.48,23)*.14;
-  const moisture=worldNoise(wx,wy,2.7,31)*.65+worldNoise(wx,wy,.9,37)*.35;
-  const riverLine=Math.abs((wy-(minY+rows*.48))-Math.sin(wx*1.25)*.72-Math.sin(wx*.43+1.4)*.5);
-  let color;
-  if(riverLine<.105+(worldNoise(wx,wy,1.8,42)*.07))color=[48,119,128];
-  else if(elevation>.68)color=[119,126,105];
-  else if(moisture>.57)color=[42,91,53];
-  else if(moisture>.43)color=[78,119,65];
-  else color=[143,158,91];
-  const grain=(worldNoise(wx,wy,.11,51)-.5)*22;
-  ctx.fillStyle="rgb("+color.map(v=>Math.max(0,Math.min(255,Math.round(v+grain)))).join(",")+")";
-  ctx.fillRect(px,py,step+1,step+1);
+ const elevationAt=(x,y)=>worldNoise(x,y,4.8,11)*.48+worldNoise(x,y,2.1,17)*.28+worldNoise(x,y,.72,23)*.16+worldNoise(x,y,.22,29)*.08;
+ const moistureAt=(x,y)=>worldNoise(x,y,3.2,31)*.62+worldNoise(x,y,1.05,37)*.38;
+ const riverAt=(x,y)=>Math.abs((y-(minY+rows*.49))-Math.sin(x*.91)*.85-Math.sin(x*.31+1.4)*.48-Math.sin(x*1.8)*.12);
+ // Relief continu avec ombrage calculé à partir de l'altitude : aucune tuile visible.
+ const step=2,iw=Math.ceil(w/step),ih=Math.ceil(h/step),img=ctx.createImageData(iw,ih),data=img.data;
+ for(let iy=0;iy<ih;iy++)for(let ix=0;ix<iw;ix++){
+  const x=minX+(ix*step+1)/size,y=minY+(iy*step+1)/size;
+  const e=elevationAt(x,y),m=moistureAt(x,y),river=riverAt(x,y);
+  const dx=elevationAt(x+.025,y)-elevationAt(x-.025,y),dy=elevationAt(x,y+.025)-elevationAt(x,y-.025);
+  const light=Math.max(.58,Math.min(1.3,1.02-dx*8-dy*7));
+  let low=[151,157,94],grass=[105,137,72],wood=[48,91,54],rock=[126,132,119],snow=[211,213,198];
+  let t=Math.max(0,Math.min(1,(m-.35)*3.1)),u=Math.max(0,Math.min(1,(e-.54)*4.8));
+  let col=low.map((v,k)=>v*(1-t)+grass[k]*t);
+  col=col.map((v,k)=>v*(1-u)+rock[k]*u);
+  const forest=Math.max(0,Math.min(1,(m-.52)*4.2))*(1-u);
+  col=col.map((v,k)=>v*(1-forest)+wood[k]*forest);
+  if(e>.78){const snowAmt=Math.min(.8,(e-.78)*3.5);col=col.map((v,k)=>v*(1-snowAmt)+snow[k]*snowAmt);}
+  const bank=river<.15;
+  if(bank){const shore=Math.max(0,Math.min(1,(.15-river)*8));col=col.map((v,k)=>v*(1-shore)+[157,151,111][k]*shore);}
+  const grain=(worldNoise(x,y,.075,51)-.5)*13;
+  const index=(iy*iw+ix)*4;
+  for(let k=0;k<3;k++)data[index+k]=Math.max(0,Math.min(255,(col[k]+grain)*light));
+  data[index+3]=255;
  }
- // Petits arbres répartis sur des zones humides, avec ombres de cimes.
- for(let gy=Math.floor(minY*18);gy<Math.ceil((minY+rows)*18);gy++)for(let gx=Math.floor(minX*18);gx<Math.ceil((minX+cols)*18);gx++){
-  const wx=gx/18,wy=gy/18,moist=worldNoise(wx,wy,2.7,31);
-  if(moist<.53||worldNoise(wx,wy,.34,62)<.29||Math.abs((wy-(minY+rows*.48))-Math.sin(wx*1.25)*.72-Math.sin(wx*.43+1.4)*.5)<.2)continue;
-  const px=(wx-minX)*size,py=(wy-minY)*size,rad=1.1+worldRand(gx,gy,71)*2.1;
-  ctx.fillStyle="#10291f88";ctx.beginPath();ctx.ellipse(px+1.1,py+1.7,rad*1.25,rad*.9,0,0,Math.PI*2);ctx.fill();
-  const greens=["#17452e","#205537","#2d6740","#397447","#4a8047"];ctx.fillStyle=greens[Math.floor(worldRand(gx,gy,72)*greens.length)];
-  ctx.beginPath();ctx.arc(px,py,rad,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#a2bd7866";ctx.beginPath();ctx.arc(px-rad*.25,py-rad*.3,rad*.42,0,Math.PI*2);ctx.fill();
- }
- // Crêtes rocheuses et sommets neigeux, dessinés sans découpage par territoire.
- for(let gy=Math.floor(minY*1.35);gy<Math.ceil((minY+rows)*1.35);gy++)for(let gx=Math.floor(minX*1.35);gx<Math.ceil((minX+cols)*1.35);gx++){
-  const wx=gx/1.35,wy=gy/1.35,e=worldNoise(wx,wy,3.8,11)*.58+worldNoise(wx,wy,1.35,17)*.28+worldNoise(wx,wy,.48,23)*.14;
-  if(e<.72||worldRand(gx,gy,81)<.72)continue;
-  const px=(wx-minX)*size,py=(wy-minY)*size,ww=8+worldRand(gx,gy,82)*13,hh=8+worldRand(gx,gy,83)*17;
-  ctx.fillStyle="#263b32aa";ctx.beginPath();ctx.moveTo(px-ww,py+hh*.6);ctx.lineTo(px,py-hh);ctx.lineTo(px+ww,py+hh*.7);ctx.closePath();ctx.fill();
-  const face=ctx.createLinearGradient(px-ww,py-hh,px+ww,py+hh);face.addColorStop(0,"#d1d1bd");face.addColorStop(.4,"#899889");face.addColorStop(1,"#42594d");
-  ctx.fillStyle=face;ctx.beginPath();ctx.moveTo(px-ww*.8,py+hh);ctx.lineTo(px,py-hh);ctx.lineTo(px+ww*.8,py+hh);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#eeeede";ctx.beginPath();ctx.moveTo(px,py-hh);ctx.lineTo(px-4,py-hh+8);ctx.lineTo(px+2,py-hh+7);ctx.lineTo(px+5,py-hh+12);ctx.closePath();ctx.fill();
- }
- // Berges floues et reflets du réseau fluvial sinueux.
+ const raster=document.createElement("canvas");raster.width=iw;raster.height=ih;raster.getContext("2d").putImageData(img,0,0);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(raster,0,0,w,h);
+ // Rivières incrustées dans le relief, avec berges humides et reflets doux.
  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+ const paths=[];
  for(let lane=-1;lane<=1;lane++){
   ctx.beginPath();
-  for(let j=0;j<=Math.ceil(h/5);j++){const py=j*5,wy=minY+py/size,wx=minX+cols*.48+Math.sin(wy*1.25)*.72+Math.sin(wy*.43+1.4)*.5+lane*.13,px=(wx-minX)*size;if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
-  ctx.strokeStyle=lane===0?"#478f9a":"#b3a77a";ctx.lineWidth=lane===0?9:13;ctx.stroke();
+  for(let j=0;j<=Math.ceil(h/3);j++){const py=j*3,y=minY+py/size,x=minX+cols*.49+Math.sin(y*.91)*.85+Math.sin(y*.31+1.4)*.48+Math.sin(y*1.8)*.12+lane*.13,px=(x-minX)*size;if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+  paths.push(ctx);ctx.strokeStyle=lane===0?"#397f83":"#b3a77a";ctx.lineWidth=lane===0?7:11;ctx.stroke();
  }
- ctx.restore();
- // Fine texture naturelle sur l'ensemble du terrain.
- for(let k=0;k<Math.floor(w*h/150);k++){const px=worldRand(k,13,91)*w,py=worldRand(k,29,92)*h;ctx.fillStyle=k%2?"#e5e2b522":"#142b2033";ctx.fillRect(px,py,1.2,1.2);}
-}
-function worldCost(x,y){return 200+Math.abs(x)*120+Math.abs(y)*120+Math.max(0,(s.world.owned||[]).length-1)*150;}
+ ctx.strokeStyle="#77b5ad";ctx.lineWidth=1.5;ctx.beginPath();
+ for(let j=0;j<=Math.ceil(h/7);j++){const py=j*7,y=minY+py/size,x=minX+cols*.49+Math.sin(y*.91)*.85+Math.sin(y*.31+1.4)*.48+Math.sin(y*1.8)*.12,px=(x-minX)*size;if(j===0)ctx.moveTo(px-1,py);else ctx.lineTo(px-1,py);}ctx.stroke();ctx.restore();
+ // Couvert forestier vu du ciel : cimes irrégulières et ombres individuelles.
+ for(let gy=Math.floor(minY*23);gy<Math.ceil((minY+rows)*23);gy++)for(let gx=Math.floor(minX*23);gx<Math.ceil((minX+cols)*23);gx++){
+  const x=gx/23,y=gy/23,m=moistureAt(x,y),e=elevationAt(x,y);
+  if(m<.53||e>.77||worldNoise(x,y,.28,62)<.34||riverAt(x,y)<.22)continue;
+  const px=(x-minX)*size,py=(y-minY)*size,rad=1.15+worldRand(gx,gy,71)*2.25;
+  ctx.fillStyle="#10291f99";ctx.beginPath();ctx.ellipse(px+1.2,py+1.8,rad*1.35,rad*.92,0,0,Math.PI*2);ctx.fill();
+  const greens=["#173f2b","#205337","#2b633c","#397247","#4b8049"];ctx.fillStyle=greens[Math.floor(worldRand(gx,gy,72)*greens.length)];
+  ctx.beginPath();ctx.arc(px,py,rad,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#a5bd7866";ctx.beginPath();ctx.arc(px-rad*.28,py-rad*.3,rad*.43,0,Math.PI*2);ctx.fill();
+ }
+ // Escarpements et strates rocheuses, intégrés aux chaînes de montagnes.
+ for(let gy=Math.floor(minY*1.8);gy<Math.ceil((minY+rows)*1.8);gy++)for(let gx=Math.floor(minX*1.8);gx<Math.ceil((minX+cols)*1.8);gx++){
+  const x=gx/1.8,y=gy/1.8,e=elevationAt(x,y);if(e<.73||worldRand(gx,gy,81)<.79)continue;
+  const px=(x-minX)*size,py=(y-minY)*size,ww=5+worldRand(gx,gy,82)*9,hh=5+worldRand(gx,gy,83)*13;
+  ctx.fillStyle="#293d34aa";ctx.beginPath();ctx.moveTo(px-ww,py+hh*.6);ctx.lineTo(px,py-hh);ctx.lineTo(px+ww,py+hh*.7);ctx.closePath();ctx.fill();
+  const face=ctx.createLinearGradient(px-ww,py-hh,px+ww,py+hh);face.addColorStop(0,"#d1d1bd");face.addColorStop(.4,"#899889");face.addColorStop(1,"#42594d");
+  ctx.fillStyle=face;ctx.beginPath();ctx.moveTo(px-ww*.8,py+hh);ctx.lineTo(px,py-hh);ctx.lineTo(px+ww*.8,py+hh);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#eeeede";ctx.beginPath();ctx.moveTo(px,py-hh);ctx.lineTo(px-3,py-hh+7);ctx.lineTo(px+2,py-hh+6);ctx.lineTo(px+4,py-hh+10);ctx.closePath();ctx.fill();
+ }
+ // Micro-contraste photographique discret pour casser les aplats.
+ for(let k=0;k<Math.floor(w*h/95);k++){const px=worldRand(k,13,91)*w,py=worldRand(k,29,92)*h;ctx.fillStyle=k%2?"#e5e2b51c":"#142b2026";ctx.fillRect(px,py,.8,.8);}
+}function worldCost(x,y){return 200+Math.abs(x)*120+Math.abs(y)*120+Math.max(0,(s.world.owned||[]).length-1)*150;}
 function renderWorldDetails(){const w=s.world,selected=w.selected||"0,0",[x,y]=selected.split(",").map(Number),owned=w.owned.includes(selected),terrain=worldTerrain(x,y),el=$("worldDetails");if(owned){el.innerHTML='<b>🗺️ Territoire '+selected+'</b><p class="muted">'+(selected==="0,0"?"Ton camp de départ.":"Cette terre fait partie de ton monde.")+' Terrain : '+terrain.name+'.</p><span class="pill">Territoire possédé</span>';return;}const adjacent=w.owned.some(key=>{const p=key.split(",").map(Number);return Math.abs(p[0]-x)+Math.abs(p[1]-y)===1;}),cost=worldCost(x,y);el.innerHTML='<b>'+terrain.icon+' '+terrain.name+' — nouvelle terre</b><p class="muted">'+(adjacent?"Cette terre touche ton territoire. Achète-la pour agrandir ton monde.":"Tu dois d’abord acheter une terre voisine.")+'</p><div class="line"><span class="pill">Prix : '+fmt(cost)+' pièces</span><button type="button" id="buyWorldTile" '+(!adjacent||s.points<cost?"disabled":"")+'>'+(adjacent?"Acheter ce territoire":"Non accessible")+'</button></div>';const buy=$("buyWorldTile");if(buy)buy.addEventListener("click",()=>{if(!adjacent||s.points<cost)return;s.points-=cost;s.world.owned.push(selected);save();renderWorld();toast("Nouveau territoire découvert !");});}
 function renderWorld(){const w=s.world||(s.world={...defaults.world});if(!Array.isArray(w.owned)||!w.owned.length)w.owned=["0,0"];const coords=w.owned.map(key=>key.split(",").map(Number)),minX=Math.min(...coords.map(p=>p[0]))-5,maxX=Math.max(...coords.map(p=>p[0]))+5,minY=Math.min(...coords.map(p=>p[1]))-5,maxY=Math.max(...coords.map(p=>p[1]))+5,cols=maxX-minX+1,rows=maxY-minY+1,owned=new Set(w.owned),selected=w.selected||"0,0",map=$("worldMap");map.style.gridTemplateColumns='repeat('+cols+', 76px)';map.innerHTML="";const canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");map.appendChild(canvas);drawWorldLandscape(canvas,minX,minY,cols,rows);for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const key=x+","+y,isOwned=owned.has(key),terrain=worldTerrain(x,y),adjacent=!isOwned&&w.owned.some(k=>{const p=k.split(",").map(Number);return Math.abs(p[0]-x)+Math.abs(p[1]-y)===1;}),tile=document.createElement("button");tile.type="button";tile.className="world-tile "+terrain.id+(isOwned?" owned":" locked")+(selected===key?" selected":"");tile.innerHTML=isOwned?(key==="0,0"?"<span class=\"world-camp-marker\">🏕️</span>":"<span class=\"world-owned-marker\"></span>"):"";tile.setAttribute("aria-label",(isOwned?"Territoire possédé : ":"Terrain à explorer : ")+terrain.name);tile.addEventListener("click",()=>{w.selected=key;renderWorld();});map.appendChild(tile);} $("worldCount").textContent=w.owned.length+" territoire"+(w.owned.length>1?"s":"");map.style.transform="translate("+Number(w.cameraX||0)+"px,"+Number(w.cameraY||0)+"px) scale("+Math.max(.5,Math.min(1.7,Number(w.zoom)||1))+")";$("worldZoomIn").onclick=()=>changeWorldZoom(.1);$("worldZoomOut").onclick=()=>changeWorldZoom(-.1);$("worldCenter").onclick=()=>{w.cameraX=($("worldViewport").clientWidth-map.offsetWidth*w.zoom)/2;w.cameraY=($("worldViewport").clientHeight-map.offsetHeight*w.zoom)/2;save();renderWorld();};renderWorldDetails();}
 function changeWorldZoom(delta){const w=s.world,old=Math.max(.5,Math.min(1.7,Number(w.zoom)||1)),next=Math.max(.5,Math.min(1.7,Math.round((old+delta)*10)/10));if(next===old)return;const v=$("worldViewport"),cx=v.clientWidth/2,cy=v.clientHeight/2;w.cameraX=cx-(cx-Number(w.cameraX||0))*next/old;w.cameraY=cy-(cy-Number(w.cameraY||0))*next/old;w.zoom=next;renderWorld();save();}
