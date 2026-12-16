@@ -579,7 +579,11 @@ function initPrehistoricWorld(){
    dummy.rotation.set(rand()*1.2,rand()*Math.PI*2,rand()*1.2);
    dummy.scale.set(size*(.8+rand()*.55),size*(.55+rand()*.5),size*(.75+rand()*.6));
    dummy.updateMatrix();rockMesh.setMatrixAt(rockN,dummy.matrix);
-   const shade=.78+rand()*.38;rockTint.setRGB(shade,shade*(.98+rand()*.05),shade*(.94+rand()*.08));rockMesh.setColorAt(rockN,rockTint);rockN++;
+   // Palette minérale naturelle : gris calcaire, ardoise, brun terreux et touches d'ocre.
+   const rockPalette=[0x77766d,0x625f56,0x898477,0x70685b,0x81745f,0x555b58,0x958a75];
+   const rockBase=rockPalette[Math.floor(rand()*rockPalette.length)];
+   rockTint.setHex(rockBase).multiplyScalar(.82+rand()*.27);
+   rockMesh.setColorAt(rockN,rockTint);rockN++;
   }
  }
  rockMesh.count=rockN;rockMesh.instanceMatrix.needsUpdate=true;if(rockMesh.instanceColor)rockMesh.instanceColor.needsUpdate=true;
