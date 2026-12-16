@@ -310,9 +310,12 @@ function renderWorld(){
  const viewport=$("worldViewport");
  if(!viewport)return;
  if(!window.THREE){viewport.innerHTML="<div style='padding:24px;color:#243b32'>Chargement du monde 3D…</div>";return;}
- initPrehistoricWorld();
+ if(!prehistoricScene)initPrehistoricWorld();
+ $("worldZoomIn").onclick=()=>changeWorldZoom(1);
+ $("worldZoomOut").onclick=()=>changeWorldZoom(-1);
+ $("worldCenter").onclick=centerWorldMap;
 }
-function changeWorldZoom(delta){if(!prehistoricScene)return;const c=prehistoricScene.camera;const target=c.position.clone().sub(new (window.THREE.Vector3)(0,0,0));const factor=delta>0?.88:1.14;c.position.multiplyScalar(factor);c.lookAt(0,1,0);}
+function changeWorldZoom(delta){if(!prehistoricScene)return;const c=prehistoricScene.camera;const factor=delta>0?.88:1.14;c.position.multiplyScalar(factor);c.lookAt(0,1,0);}
 function centerWorldMap(){if(prehistoricScene){prehistoricScene.camera.position.set(45,34,58);prehistoricScene.camera.lookAt(0,1,0);}}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
 function save(){
