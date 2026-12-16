@@ -159,13 +159,17 @@ input,button{font-size:16px}
 button:hover,.tab:hover,.stat:hover,.upgrade:hover,.mission:hover,.coin:hover{transform:none;filter:none}
 }
 
+
+/* Masquer la colonne laterale hors de l’onglet Jeu et liberer toute la largeur. */
+.layout:not(.game-layout){grid-template-columns:minmax(0,1fr)}
+.layout:not(.game-layout)>.rightcol{display:none}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top"><div class="brand"><div class="logo">₿</div><div><h1>MONEY CLICKER</h1><small>Construis ton empire, clic après clic</small></div></div><div class="profile"><div class="avatar" id="avatar">J</div><div class="profile-name"><b id="playerName">Joueur</b><br><span id="playerLevel">Niveau 1</span></div></div></header>
 <nav class="tabs" aria-label="Navigation du jeu"><button class="tab active" data-tab="jeu">🎮 Jeu</button><button class="tab" data-tab="monde">🌍 Monde</button><button class="tab" data-tab="missions">🎯 Missions</button><button class="tab" data-tab="succes">🏅 Succès</button><button class="tab" data-tab="classement">🏆 Classement</button><button class="tab" data-tab="amis">🤝 Amis</button><button class="tab" data-tab="compte">👤 Compte</button><button class="tab" data-tab="portefeuille">💼 Portefeuille</button><button class="tab" data-tab="boutique">🛍️ Boutique</button></nav>
-<div class="layout"><main>
+<div class="layout game-layout"><main>
 <section class="panel hero tabview active" id="view-jeu"><div class="eyebrow">Ton portefeuille virtuel</div><div class="balance"><span id="points">0</span></div><div class="balance-label">pièces Money Clicker</div>
 <div class="notice" id="eventBanner" aria-live="polite" style="margin:14px 0 0;text-align:left"><b>🎲 Événements</b><div id="eventStatus">Chargement du prochain événement…</div><small id="eventCountdown"></small></div>
 <div class="stats"><div class="stat"><b id="perClick">1</b><span>PIÈCES / CLIC</span></div><div class="stat"><b id="perSecond">0</b><span>PIÈCES / SECONDE</span></div><div class="stat"><b id="level">1</b><span>NIVEAU</span></div></div>
@@ -906,7 +910,7 @@ try{
   authMessage(explainAuthError(error),true);
 }
 });
-document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll(".tabview").forEach(v=>v.classList.toggle("active",v.id==="view-"+btn.dataset.tab));if(btn.dataset.tab==="monde"){renderWorld();requestAnimationFrame(centerWorldMap);}}));
+document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll(".tabview").forEach(v=>v.classList.toggle("active",v.id==="view-"+btn.dataset.tab));document.querySelector(".layout")?.classList.toggle("game-layout",btn.dataset.tab==="jeu");if(btn.dataset.tab==="monde"){renderWorld();requestAnimationFrame(centerWorldMap);}}));
 $("achievementsList").addEventListener("click",event=>{const button=event.target.closest("[data-claim-achievement]");if(!button)return;const achievement=achievementDefs.find(a=>a.id===button.dataset.claimAchievement);if(!achievement||s.achievements[achievement.id]||achievement.metric()<achievement.goal)return;s.achievements[achievement.id]=true;earn(achievement.reward);save();toast("Succès débloqué : +"+fmt(achievement.reward)+" pièces !");});
 
 $("colorShop").addEventListener("click",event=>{const button=event.target.closest("[data-color-action]");if(!button)return;const color=colorDefs.find(item=>item.id===button.dataset.colorAction);if(!color)return;s.ownedColors=Array.isArray(s.ownedColors)?s.ownedColors:["gold"];if(!s.ownedColors.includes(color.id)){if(s.points<color.price)return;s.points-=color.price;s.ownedColors.push(color.id);toast(color.name+" achetée !");}s.selectedColor=color.id;save();});
