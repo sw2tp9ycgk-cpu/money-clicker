@@ -331,7 +331,7 @@ try{
 });
 document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll(".tabview").forEach(v=>v.classList.toggle("active",v.id==="view-"+btn.dataset.tab))}));
 $("achievementsList").addEventListener("click",event=>{const button=event.target.closest("[data-claim-achievement]");if(!button)return;const achievement=achievementDefs.find(a=>a.id===button.dataset.claimAchievement);if(!achievement||s.achievements[achievement.id]||achievement.metric()<achievement.goal)return;s.achievements[achievement.id]=true;earn(achievement.reward);save();toast("Succès débloqué : +"+fmt(achievement.reward)+" pièces !");});
-$("view-boutique").addEventListener("click",event=>{const toggle=event.target.closest("[data-shop-toggle]");if(!toggle)return;const content=$("shop-"+toggle.dataset.shopToggle);if(!content)return;const opening=content.hidden;content.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));toggle.querySelector(".toggle-arrow").textContent=opening?"−":"＋";});
+
 $("colorShop").addEventListener("click",event=>{const button=event.target.closest("[data-color-action]");if(!button)return;const color=colorDefs.find(item=>item.id===button.dataset.colorAction);if(!color)return;s.ownedColors=Array.isArray(s.ownedColors)?s.ownedColors:["gold"];if(!s.ownedColors.includes(color.id)){if(s.points<color.price)return;s.points-=color.price;s.ownedColors.push(color.id);toast(color.name+" achetée !");}s.selectedColor=color.id;save();});
 
 $("themeShop").addEventListener("click",event=>{const button=event.target.closest("[data-theme-action]");if(!button)return;const item=themeDefs.find(entry=>entry.id===button.dataset.themeAction);if(!item)return;s.ownedThemes=Array.isArray(s.ownedThemes)?s.ownedThemes:["dark"];if(!s.ownedThemes.includes(item.id)){if(s.points<item.price)return;s.points-=item.price;s.ownedThemes.push(item.id);toast(item.name+" acheté !");}s.selectedTheme=item.id;save();});
@@ -345,5 +345,22 @@ $("nickname").value=s.nickname||"";
 </script>
 <script>
 document.querySelectorAll(".tab").forEach(function(button){button.addEventListener("click",function(){document.querySelectorAll(".tab").forEach(function(tab){tab.classList.toggle("active",tab===button)});document.querySelectorAll(".tabview").forEach(function(view){view.classList.toggle("active",view.id==="view-"+button.dataset.tab)});});});
+</script>
+<script>
+/* Navigation boutique indépendante du module principal */
+document.addEventListener("click",function(event){
+  var toggle=event.target.closest("[data-shop-toggle]");
+  if(!toggle)return;
+  var key=toggle.getAttribute("data-shop-toggle");
+  var content=document.getElementById("shop-"+key);
+  if(!content)return;
+  var opening=content.hidden;
+  content.hidden=!opening;
+  toggle.setAttribute("aria-expanded",String(opening));
+  var arrow=toggle.querySelector(".toggle-arrow");
+  if(arrow)arrow.textContent=opening?"−":"＋";
+  event.preventDefault();
+  event.stopPropagation();
+},true);
 </script>
 </body></html>
