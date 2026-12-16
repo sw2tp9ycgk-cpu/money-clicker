@@ -488,7 +488,7 @@ function initPrehistoricWorld(){
  const trunkMat=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTexture,bumpMap:barkTexture,bumpScale:.16,roughness:1});
  const treeCount=1550,trunkGeo=new THREE.CylinderGeometry(.10,.4,1,11),branchGeo=new THREE.CylinderGeometry(.045,.14,1,7),leafGeo=new THREE.SphereGeometry(1,14,11);
  const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),branches=new THREE.InstancedMesh(branchGeo,trunkMat,treeCount*5);
- const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*5));
+ const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*9));
  const pineGeo=new THREE.SphereGeometry(1,11,8),pineMat=new THREE.MeshStandardMaterial({color:0x31543a,map:leafTexture,roughness:1});
  const pines=new THREE.InstancedMesh(pineGeo,pineMat,treeCount*4);
  const dummy=new THREE.Object3D(),upAxis=new THREE.Vector3(0,1,0),branchDirection=new THREE.Vector3();let trunkN=0,branchN=0,pineN=0;const crownN=[0,0,0,0,0];
@@ -520,14 +520,19 @@ function initPrehistoricWorld(){
    dummy.position.set(x+Math.cos(angle)*.2*scale,h+height*(b<3?.34+b*.065:.055),z+Math.sin(angle)*.2*scale);
    dummy.quaternion.setFromUnitVectors(upAxis,branchDirection);dummy.scale.set(.72*scale,len,.72*scale);dummy.updateMatrix();branches.setMatrixAt(branchN++,dummy.matrix);
   }
-  // Feuillage en couronne irrégulière, avec un sommet plus haut et des masses décalées.
-  for(let layer=0;layer<5;layer++){
+  // Feuillage plus dense : neuf masses irrégulières créent une couronne profonde et naturelle.
+  for(let layer=0;layer<9;layer++){
    const materialIndex=Math.floor(rand()*treeMaterials.length),mesh=crowns[materialIndex],n=crownN[materialIndex];
-   const angle=rotation+layer*2.399+rand()*.55,spread=radius*(layer===0?1.12:.72+rand()*.35);
-   const lateral=layer===0?0:spread*.48;
-   dummy.position.set(x+Math.cos(angle)*lateral*scale+(rand()-.5)*.45,h+height*(layer===0?.77:.66+rand()*.2)*scale,z+Math.sin(angle)*lateral*scale+(rand()-.5)*.45);
-   dummy.rotation.set((rand()-.5)*.22,angle,(rand()-.5)*.22);
-   dummy.scale.set(spread*scale,(height*(layer===0?.22:.16)+rand()*.35)*scale,spread*(.82+rand()*.3)*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
+   const angle=rotation+layer*2.399+rand()*.8;
+   const ring=layer===0?0:layer<5?.48+rand()*.22:.28+rand()*.62;
+   const spread=radius*(layer<5?1.02+rand()*.16:.68+rand()*.35);
+   const lateral=spread*ring;
+   const crownY=layer===0?.78:layer<5?.64+rand()*.19:.48+rand()*.31;
+   dummy.position.set(x+Math.cos(angle)*lateral*scale+(rand()-.5)*.62,h+height*crownY*scale,z+Math.sin(angle)*lateral*scale+(rand()-.5)*.62);
+   dummy.rotation.set((rand()-.5)*.3,angle,(rand()-.5)*.3);
+   const leafScale=layer<5?1:.72+rand()*.28;
+   dummy.scale.set(spread*scale*leafScale,(height*(layer===0?.22:.145)+rand()*.42)*scale*leafScale,spread*(.82+rand()*.3)*scale*leafScale);
+   dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
   }
  }
  trunks.count=trunkN;trunks.instanceMatrix.needsUpdate=true;trunks.castShadow=true;trunks.receiveShadow=true;scene.add(trunks);
