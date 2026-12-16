@@ -66,7 +66,7 @@ body[data-theme="neon"] .tab.active{background:#66377c;color:#ffe7ff;border-colo
 }
 .coin[data-coin="galaxy"]{position:relative;overflow:hidden;border:8px ridge #d9caff;background-color:#08091e;background-image:url("coins/galaxy.svg");background-size:cover;background-position:center;background-repeat:no-repeat;box-shadow:0 10px 0 #30205d,0 0 15px #b58aff,0 0 34px #7655ff99,0 0 55px #4bdcff66,0 22px 40px #0009,inset 0 0 0 3px #f8eaff,inset 0 0 18px #d76aff99,inset -12px -14px 24px #02030caa;color:#fff;text-shadow:0 1px 3px #16082f,0 0 8px #f4baff,0 0 16px #75eaff;font-family:Georgia,serif;letter-spacing:.02em}
 
-.world-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.world-hint{font-size:12px;color:var(--muted)}.world-zoom{display:flex;gap:6px}.world-zoom button{padding:7px 12px}.world-viewport{height:min(62vh,560px);min-height:330px;overflow:hidden;position:relative;border:2px solid #45614e;border-radius:16px;background:linear-gradient(145deg,#8bbd77,#517c55 55%,#355d49);touch-action:none;cursor:grab;user-select:none}.world-viewport.dragging{cursor:grabbing}.world-map{position:absolute;left:0;top:0;display:grid;gap:0;transform-origin:top left;will-change:transform}.world-map canvas{position:absolute;left:0;top:0;pointer-events:none;border-radius:12px}.world-tile{position:relative;z-index:1;width:76px;height:76px;border:0;border-radius:10px;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;color:#fff;text-shadow:0 2px 4px #07140c,0 0 7px #07140c;background:transparent;box-shadow:none;font-size:12px;opacity:.94}.world-tile.forest,.world-tile.mountain,.world-tile.water,.world-tile.plain{background:transparent}.world-tile.owned{border:2px solid #ffe08a;box-shadow:inset 0 0 0 1px #8a642c,0 0 9px #ffe08a88;background:#ffe08a12}.world-tile.selected{outline:3px solid #fff;outline-offset:-3px;z-index:2}.world-tile.locked{filter:saturate(.82) brightness(.88)}.world-tile small{font-size:9px;font-weight:1000;letter-spacing:.02em;background:#10201599;border-radius:5px;padding:2px 4px}.world-details{margin-top:12px}.world-details button{margin-top:7px}.world-details .muted{margin-bottom:5px}@media(max-width:600px){.world-viewport{height:55vh;min-height:300px}.world-tile{width:62px;height:62px;font-size:22px}.world-tile small{font-size:8px}.world-toolbar{align-items:flex-start}}
+.world-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.world-hint{font-size:12px;color:var(--muted)}.world-zoom{display:flex;gap:6px}.world-zoom button{padding:7px 12px}.world-viewport{height:min(62vh,560px);min-height:330px;overflow:hidden;position:relative;border:2px solid #45614e;border-radius:16px;background:linear-gradient(145deg,#8bbd77,#517c55 55%,#355d49);touch-action:none;cursor:grab;user-select:none}.world-viewport.dragging{cursor:grabbing}.world-map{position:absolute;left:0;top:0;display:grid;gap:0;transform-origin:top left;will-change:transform}.world-map canvas{position:absolute;left:0;top:0;pointer-events:none;border-radius:12px}.world-tile{position:relative;z-index:1;width:76px;height:76px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;color:#fff;background:transparent;box-shadow:none;font-size:12px;opacity:1;text-shadow:none}.world-tile.forest,.world-tile.mountain,.world-tile.water,.world-tile.plain{background:transparent}.world-tile.owned{background:radial-gradient(circle,#ffe08a1c 0 23%,transparent 25%);}.world-tile.selected{outline:2px solid #fff;outline-offset:-13px;z-index:2;border-radius:50%;}.world-tile.locked{filter:none}.world-owned-marker{width:9px;height:9px;border-radius:50%;background:#ffe08a;box-shadow:0 0 0 3px #553e18aa,0 0 12px #ffe08a}.world-camp-marker{font-size:20px;filter:drop-shadow(0 2px 4px #08150c)}.world-details{margin-top:12px}.world-details button{margin-top:7px}.world-details .muted{margin-bottom:5px}@media(max-width:600px){.world-viewport{height:55vh;min-height:300px}.world-tile{width:76px;height:76px;font-size:20px}.world-toolbar{align-items:flex-start}}
 @media(max-width:780px){.shell{padding:14px}.layout{grid-template-columns:1fr}.top{align-items:flex-start}.profile .profile-name{display:none}.panel{padding:16px}.stats{gap:6px}.stat{padding:10px 7px}.stat b{font-size:17px}.coin{width:min(195px,55vw)}}
 </style>
 </head>
@@ -194,51 +194,68 @@ function updateEventDisplay(){
 
 const worldTerrain=(x,y)=>{let h=(Math.imul(x+1009,374761393)+Math.imul(y+1013,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);h=(h^(h>>>16))>>>0;return [{id:"forest",name:"Forêt",icon:"🌲"},{id:"mountain",name:"Montagne",icon:"🏔️"},{id:"plain",name:"Plaine",icon:"🌾"},{id:"water",name:"Rivière",icon:"🌊"}][h%4];};
 function worldRand(x,y,n=0){let h=(Math.imul(x+173+n*97,374761393)^Math.imul(y+719+n*193,668265263))>>>0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;}
+function worldNoise(x,y,scale,seed=0){
+ const gx=Math.floor(x/scale),gy=Math.floor(y/scale),fx=(x/scale)-gx,fy=(y/scale)-gy;
+ const smooth=t=>t*t*(3-2*t),a=smooth(fx),b=smooth(fy);
+ const n=(ix,iy)=>worldRand(ix,iy,seed);
+ const top=n(gx,gy)*(1-a)+n(gx+1,gy)*a,bottom=n(gx,gy+1)*(1-a)+n(gx+1,gy+1)*a;
+ return top*(1-b)+bottom*b;
+}
 function drawWorldLandscape(canvas,minX,minY,cols,rows){
- const size=76,gap=0,w=cols*size,h=rows*size,dpr=Math.min(2,window.devicePixelRatio||1);
+ const size=76,w=cols*size,h=rows*size,dpr=Math.min(2,window.devicePixelRatio||1);
  canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+"px";canvas.style.height=h+"px";
  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
- for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
-  const wx=minX+gx,wy=minY+gy,terrain=worldTerrain(wx,wy),px=gx*size,py=gy*size,r=n=>worldRand(wx,wy,n);
-  const palette=terrain.id==="mountain"?["#a3a99a","#778575","#465d4c"]:terrain.id==="water"?["#8aa77b","#638c70","#477b70"]:terrain.id==="forest"?["#47784a","#285d3b","#173f2d"]:["#b5bd78","#8eaa61","#63894e"];
-  const base=ctx.createLinearGradient(px,py,px+size,py+size);base.addColorStop(0,palette[0]);base.addColorStop(.52,palette[1]);base.addColorStop(1,palette[2]);ctx.fillStyle=base;ctx.fillRect(px,py,size,size);
-  // Relief et variations naturelles du sol, sans quadrillage artificiel.
-  for(let k=0;k<155;k++){const tx=px+r(k+1)*size,ty=py+r(k+41)*size,rad=.35+r(k+81)*1.5;ctx.fillStyle=k%3===0?"#e2e4b455":"#142e2044";ctx.globalAlpha=.08+r(k+61)*.2;ctx.beginPath();ctx.ellipse(tx,ty,rad*1.7,rad, r(k+101)*3,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
-  if(terrain.id==="forest"){
-   // Cimes serrées, ombres portées et nuances de feuillage.
-   for(let k=0;k<42;k++){const tx=px+2+r(k+161)*72,ty=py+2+r(k+171)*72,rad=2.4+r(k+181)*4.2;
-    ctx.fillStyle="#10291f88";ctx.beginPath();ctx.ellipse(tx+1.5,ty+2.2,rad*1.2,rad*.85,0,0,Math.PI*2);ctx.fill();
-    const greens=["#17452e","#205537","#2d6740","#397447","#4a8047"];ctx.fillStyle=greens[Math.floor(r(k+191)*greens.length)];ctx.beginPath();ctx.arc(tx,ty,rad,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#9ab96a66";ctx.beginPath();ctx.arc(tx-rad*.28,ty-rad*.32,rad*.48,0,Math.PI*2);ctx.fill();
-   }
-  }else if(terrain.id==="mountain"){
-   // Massifs rocheux avec versants éclairés et ombres de vallée.
-   for(let k=0;k<5;k++){const mx=px+4+r(k+111)*68,my=py+15+r(k+121)*45,mw=13+r(k+131)*20,mh=13+r(k+141)*27;
-    ctx.fillStyle="#263b32aa";ctx.beginPath();ctx.moveTo(mx-mw*1.25,my+mh*.72);ctx.lineTo(mx-r(k+151)*5,my-mh);ctx.lineTo(mx+mw*1.35,my+mh*.8);ctx.closePath();ctx.fill();
-    const face=ctx.createLinearGradient(mx-mw,my-mh,mx+mw,my+mh);face.addColorStop(0,"#d1d1bd");face.addColorStop(.35,"#8e9b8b");face.addColorStop(1,"#42594d");ctx.fillStyle=face;ctx.beginPath();ctx.moveTo(mx-mw,my+mh);ctx.lineTo(mx,my-mh);ctx.lineTo(mx+mw,my+mh);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#e9e7d4";ctx.beginPath();ctx.moveTo(mx,my-mh);ctx.lineTo(mx-5,my-mh+10);ctx.lineTo(mx+1,my-mh+8);ctx.lineTo(mx+7,my-mh+15);ctx.closePath();ctx.fill();
-   }
-   for(let k=0;k<7;k++){ctx.strokeStyle="#d6d1b044";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(px+r(k+281)*76,py+42+r(k+291)*30);ctx.lineTo(px+r(k+301)*76,py+45+r(k+311)*28);ctx.stroke();}
-  }else if(terrain.id==="plain"){
-   // Herbes, broussailles et petites zones de terre apparente.
-   for(let k=0;k<95;k++){const tx=px+r(k+201)*76,ty=py+r(k+211)*76;ctx.strokeStyle=k%4===0?"#d9d38a99":"#405f3699";ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(tx,ty+2);ctx.lineTo(tx-1.2,ty-1.8);ctx.moveTo(tx,ty+2);ctx.lineTo(tx+2,ty-2.5);ctx.stroke();}
-   for(let k=0;k<8;k++){const tx=px+r(k+231)*76,ty=py+r(k+241)*76;ctx.fillStyle="#596b3c55";ctx.beginPath();ctx.ellipse(tx,ty,2+r(k+251)*4,1+r(k+261)*2,r(k+271)*3,0,Math.PI*2);ctx.fill();}
-  }else{
-   // Rivière sinueuse avec berges irrégulières et reflets.
-   const bend=(t)=>px+size*(.12+.76*t)+Math.sin(t*5.4+r(251)*2)*11;
-   ctx.beginPath();for(let j=0;j<=12;j++){const t=j/12,x=bend(t),y=py+t*size;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-   ctx.lineWidth=22;ctx.lineCap="round";ctx.strokeStyle="#b6a879";ctx.stroke();
-   ctx.lineWidth=16;ctx.strokeStyle="#347d83";ctx.stroke();
-   ctx.lineWidth=10;ctx.strokeStyle="#559da0";ctx.stroke();
-   ctx.lineWidth=2;ctx.strokeStyle="#a5d2c0aa";ctx.stroke();
-   for(let k=0;k<12;k++){const t=r(k+271),x=bend(t),y=py+t*size;ctx.strokeStyle="#d0e7ce77";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x+2,y-1);ctx.stroke();}
-  }
-  // Ombres atmosphériques légères, comme une vue aérienne.
-  const shade=ctx.createLinearGradient(px,py,px,py+size);shade.addColorStop(0,"#ffffff12");shade.addColorStop(1,"#071b1428");ctx.fillStyle=shade;ctx.fillRect(px,py,size,size);
+ // Peinture continue à travers toute la carte : aucune couleur n'est attribuée à une case.
+ const step=3;
+ for(let py=0;py<h;py+=step)for(let px=0;px<w;px+=step){
+  const wx=minX+(px+step/2)/size,wy=minY+(py+step/2)/size;
+  const elevation=worldNoise(wx,wy,3.8,11)*.58+worldNoise(wx,wy,1.35,17)*.28+worldNoise(wx,wy,.48,23)*.14;
+  const moisture=worldNoise(wx,wy,2.7,31)*.65+worldNoise(wx,wy,.9,37)*.35;
+  const riverLine=Math.abs((wy-(minY+rows*.48))-Math.sin(wx*1.25)*.72-Math.sin(wx*.43+1.4)*.5);
+  let color;
+  if(riverLine<.105+(worldNoise(wx,wy,1.8,42)*.07))color=[48,119,128];
+  else if(elevation>.68)color=[119,126,105];
+  else if(moisture>.57)color=[42,91,53];
+  else if(moisture>.43)color=[78,119,65];
+  else color=[143,158,91];
+  const grain=(worldNoise(wx,wy,.11,51)-.5)*22;
+  ctx.fillStyle="rgb("+color.map(v=>Math.max(0,Math.min(255,Math.round(v+grain)))).join(",")+")";
+  ctx.fillRect(px,py,step+1,step+1);
  }
-}function worldCost(x,y){return 200+Math.abs(x)*120+Math.abs(y)*120+Math.max(0,(s.world.owned||[]).length-1)*150;}
+ // Petits arbres répartis sur des zones humides, avec ombres de cimes.
+ for(let gy=Math.floor(minY*18);gy<Math.ceil((minY+rows)*18);gy++)for(let gx=Math.floor(minX*18);gx<Math.ceil((minX+cols)*18);gx++){
+  const wx=gx/18,wy=gy/18,moist=worldNoise(wx,wy,2.7,31);
+  if(moist<.53||worldNoise(wx,wy,.34,62)<.29||Math.abs((wy-(minY+rows*.48))-Math.sin(wx*1.25)*.72-Math.sin(wx*.43+1.4)*.5)<.2)continue;
+  const px=(wx-minX)*size,py=(wy-minY)*size,rad=1.1+worldRand(gx,gy,71)*2.1;
+  ctx.fillStyle="#10291f88";ctx.beginPath();ctx.ellipse(px+1.1,py+1.7,rad*1.25,rad*.9,0,0,Math.PI*2);ctx.fill();
+  const greens=["#17452e","#205537","#2d6740","#397447","#4a8047"];ctx.fillStyle=greens[Math.floor(worldRand(gx,gy,72)*greens.length)];
+  ctx.beginPath();ctx.arc(px,py,rad,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#a2bd7866";ctx.beginPath();ctx.arc(px-rad*.25,py-rad*.3,rad*.42,0,Math.PI*2);ctx.fill();
+ }
+ // Crêtes rocheuses et sommets neigeux, dessinés sans découpage par territoire.
+ for(let gy=Math.floor(minY*1.35);gy<Math.ceil((minY+rows)*1.35);gy++)for(let gx=Math.floor(minX*1.35);gx<Math.ceil((minX+cols)*1.35);gx++){
+  const wx=gx/1.35,wy=gy/1.35,e=worldNoise(wx,wy,3.8,11)*.58+worldNoise(wx,wy,1.35,17)*.28+worldNoise(wx,wy,.48,23)*.14;
+  if(e<.72||worldRand(gx,gy,81)<.72)continue;
+  const px=(wx-minX)*size,py=(wy-minY)*size,ww=8+worldRand(gx,gy,82)*13,hh=8+worldRand(gx,gy,83)*17;
+  ctx.fillStyle="#263b32aa";ctx.beginPath();ctx.moveTo(px-ww,py+hh*.6);ctx.lineTo(px,py-hh);ctx.lineTo(px+ww,py+hh*.7);ctx.closePath();ctx.fill();
+  const face=ctx.createLinearGradient(px-ww,py-hh,px+ww,py+hh);face.addColorStop(0,"#d1d1bd");face.addColorStop(.4,"#899889");face.addColorStop(1,"#42594d");
+  ctx.fillStyle=face;ctx.beginPath();ctx.moveTo(px-ww*.8,py+hh);ctx.lineTo(px,py-hh);ctx.lineTo(px+ww*.8,py+hh);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#eeeede";ctx.beginPath();ctx.moveTo(px,py-hh);ctx.lineTo(px-4,py-hh+8);ctx.lineTo(px+2,py-hh+7);ctx.lineTo(px+5,py-hh+12);ctx.closePath();ctx.fill();
+ }
+ // Berges floues et reflets du réseau fluvial sinueux.
+ ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+ for(let lane=-1;lane<=1;lane++){
+  ctx.beginPath();
+  for(let j=0;j<=Math.ceil(h/5);j++){const py=j*5,wy=minY+py/size,wx=minX+cols*.48+Math.sin(wy*1.25)*.72+Math.sin(wy*.43+1.4)*.5+lane*.13,px=(wx-minX)*size;if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+  ctx.strokeStyle=lane===0?"#478f9a":"#b3a77a";ctx.lineWidth=lane===0?9:13;ctx.stroke();
+ }
+ ctx.restore();
+ // Fine texture naturelle sur l'ensemble du terrain.
+ for(let k=0;k<Math.floor(w*h/150);k++){const px=worldRand(k,13,91)*w,py=worldRand(k,29,92)*h;ctx.fillStyle=k%2?"#e5e2b522":"#142b2033";ctx.fillRect(px,py,1.2,1.2);}
+}
+function worldCost(x,y){return 200+Math.abs(x)*120+Math.abs(y)*120+Math.max(0,(s.world.owned||[]).length-1)*150;}
 function renderWorldDetails(){const w=s.world,selected=w.selected||"0,0",[x,y]=selected.split(",").map(Number),owned=w.owned.includes(selected),terrain=worldTerrain(x,y),el=$("worldDetails");if(owned){el.innerHTML='<b>🗺️ Territoire '+selected+'</b><p class="muted">'+(selected==="0,0"?"Ton camp de départ.":"Cette terre fait partie de ton monde.")+' Terrain : '+terrain.name+'.</p><span class="pill">Territoire possédé</span>';return;}const adjacent=w.owned.some(key=>{const p=key.split(",").map(Number);return Math.abs(p[0]-x)+Math.abs(p[1]-y)===1;}),cost=worldCost(x,y);el.innerHTML='<b>'+terrain.icon+' '+terrain.name+' — nouvelle terre</b><p class="muted">'+(adjacent?"Cette terre touche ton territoire. Achète-la pour agrandir ton monde.":"Tu dois d’abord acheter une terre voisine.")+'</p><div class="line"><span class="pill">Prix : '+fmt(cost)+' pièces</span><button type="button" id="buyWorldTile" '+(!adjacent||s.points<cost?"disabled":"")+'>'+(adjacent?"Acheter ce territoire":"Non accessible")+'</button></div>';const buy=$("buyWorldTile");if(buy)buy.addEventListener("click",()=>{if(!adjacent||s.points<cost)return;s.points-=cost;s.world.owned.push(selected);save();renderWorld();toast("Nouveau territoire découvert !");});}
-function renderWorld(){const w=s.world||(s.world={...defaults.world});if(!Array.isArray(w.owned)||!w.owned.length)w.owned=["0,0"];const coords=w.owned.map(key=>key.split(",").map(Number)),minX=Math.min(...coords.map(p=>p[0]))-5,maxX=Math.max(...coords.map(p=>p[0]))+5,minY=Math.min(...coords.map(p=>p[1]))-5,maxY=Math.max(...coords.map(p=>p[1]))+5,cols=maxX-minX+1,rows=maxY-minY+1,owned=new Set(w.owned),selected=w.selected||"0,0",map=$("worldMap");map.style.gridTemplateColumns='repeat('+cols+', 76px)';map.innerHTML="";const canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");map.appendChild(canvas);drawWorldLandscape(canvas,minX,minY,cols,rows);for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const key=x+","+y,isOwned=owned.has(key),terrain=worldTerrain(x,y),adjacent=!isOwned&&w.owned.some(k=>{const p=k.split(",").map(Number);return Math.abs(p[0]-x)+Math.abs(p[1]-y)===1;}),tile=document.createElement("button");tile.type="button";tile.className="world-tile "+terrain.id+(isOwned?" owned":" locked")+(selected===key?" selected":"");tile.innerHTML=(isOwned&&key==="0,0"?"🏕️":isOwned?"":terrain.icon)+(isOwned?"<small>"+(key==="0,0"?"CAMP":terrain.name.toUpperCase())+"</small>":adjacent?"<small>À ACHETER</small>":"<small>INEXPLORÉ</small>");tile.addEventListener("click",()=>{w.selected=key;renderWorld();});map.appendChild(tile);} $("worldCount").textContent=w.owned.length+" territoire"+(w.owned.length>1?"s":"");map.style.transform="translate("+Number(w.cameraX||0)+"px,"+Number(w.cameraY||0)+"px) scale("+Math.max(.5,Math.min(1.7,Number(w.zoom)||1))+")";$("worldZoomIn").onclick=()=>changeWorldZoom(.1);$("worldZoomOut").onclick=()=>changeWorldZoom(-.1);$("worldCenter").onclick=()=>{w.cameraX=($("worldViewport").clientWidth-map.offsetWidth*w.zoom)/2;w.cameraY=($("worldViewport").clientHeight-map.offsetHeight*w.zoom)/2;save();renderWorld();};renderWorldDetails();}
+function renderWorld(){const w=s.world||(s.world={...defaults.world});if(!Array.isArray(w.owned)||!w.owned.length)w.owned=["0,0"];const coords=w.owned.map(key=>key.split(",").map(Number)),minX=Math.min(...coords.map(p=>p[0]))-5,maxX=Math.max(...coords.map(p=>p[0]))+5,minY=Math.min(...coords.map(p=>p[1]))-5,maxY=Math.max(...coords.map(p=>p[1]))+5,cols=maxX-minX+1,rows=maxY-minY+1,owned=new Set(w.owned),selected=w.selected||"0,0",map=$("worldMap");map.style.gridTemplateColumns='repeat('+cols+', 76px)';map.innerHTML="";const canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");map.appendChild(canvas);drawWorldLandscape(canvas,minX,minY,cols,rows);for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const key=x+","+y,isOwned=owned.has(key),terrain=worldTerrain(x,y),adjacent=!isOwned&&w.owned.some(k=>{const p=k.split(",").map(Number);return Math.abs(p[0]-x)+Math.abs(p[1]-y)===1;}),tile=document.createElement("button");tile.type="button";tile.className="world-tile "+terrain.id+(isOwned?" owned":" locked")+(selected===key?" selected":"");tile.innerHTML=isOwned?(key==="0,0"?"<span class=\"world-camp-marker\">🏕️</span>":"<span class=\"world-owned-marker\"></span>"):"";tile.setAttribute("aria-label",(isOwned?"Territoire possédé : ":"Terrain à explorer : ")+terrain.name);tile.addEventListener("click",()=>{w.selected=key;renderWorld();});map.appendChild(tile);} $("worldCount").textContent=w.owned.length+" territoire"+(w.owned.length>1?"s":"");map.style.transform="translate("+Number(w.cameraX||0)+"px,"+Number(w.cameraY||0)+"px) scale("+Math.max(.5,Math.min(1.7,Number(w.zoom)||1))+")";$("worldZoomIn").onclick=()=>changeWorldZoom(.1);$("worldZoomOut").onclick=()=>changeWorldZoom(-.1);$("worldCenter").onclick=()=>{w.cameraX=($("worldViewport").clientWidth-map.offsetWidth*w.zoom)/2;w.cameraY=($("worldViewport").clientHeight-map.offsetHeight*w.zoom)/2;save();renderWorld();};renderWorldDetails();}
 function changeWorldZoom(delta){const w=s.world,old=Math.max(.5,Math.min(1.7,Number(w.zoom)||1)),next=Math.max(.5,Math.min(1.7,Math.round((old+delta)*10)/10));if(next===old)return;const v=$("worldViewport"),cx=v.clientWidth/2,cy=v.clientHeight/2;w.cameraX=cx-(cx-Number(w.cameraX||0))*next/old;w.cameraY=cy-(cy-Number(w.cameraY||0))*next/old;w.zoom=next;renderWorld();save();}
 function centerWorldMap(){const v=$("worldViewport"),m=$("worldMap");if(!v||!m||s.world.cameraInitialized)return;s.world.cameraX=(v.clientWidth-m.offsetWidth*s.world.zoom)/2;s.world.cameraY=(v.clientHeight-m.offsetHeight*s.world.zoom)/2;s.world.cameraInitialized=true;m.style.transform="translate("+s.world.cameraX+"px,"+s.world.cameraY+"px) scale("+s.world.zoom+")";save();}
 (()=>{const v=$("worldViewport");let drag=false,moved=false,sx=0,sy=0,ox=0,oy=0;v.addEventListener("pointerdown",e=>{drag=true;moved=false;sx=e.clientX;sy=e.clientY;ox=Number(s.world.cameraX||0);oy=Number(s.world.cameraY||0);v.setPointerCapture(e.pointerId);v.classList.add("dragging");});v.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;if(moved){s.world.cameraX=ox+dx;s.world.cameraY=oy+dy;$("worldMap").style.transform="translate("+s.world.cameraX+"px,"+s.world.cameraY+"px) scale("+s.world.zoom+")";}});const end=()=>{if(!drag)return;drag=false;v.classList.remove("dragging");if(moved)save();};v.addEventListener("pointerup",end);v.addEventListener("pointercancel",end);v.addEventListener("wheel",e=>{e.preventDefault();changeWorldZoom(e.deltaY<0?.1:-.1);},{passive:false});})();
