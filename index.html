@@ -339,9 +339,11 @@ function terrainHeight(x,z){
  // Vallée fluviale continue : le lit descend doucement d'amont en aval et ne suit plus les sommets.
  const riverZ=Math.sin(x*.028)*7.2+Math.sin(x*.071+1.4)*1.6+2;
  const distance=Math.abs(z-riverZ);
- const blendT=Math.max(0,Math.min(1,(14-distance)/11));
+ // Couloir fluvial plus large et plus marqué : les collines ne peuvent plus soulever le cours d'eau.
+ const blendT=Math.max(0,Math.min(1,(25-distance)/20));
  const bankBlend=blendT*blendT*(3-2*blendT);
- const riverLevel=1.2-(x+112)*.022+Math.sin(x*.012)*.16;
+ // Pente régulière et continue de l'amont (gauche) vers l'aval (droite).
+ const riverLevel=3.8-(x+112)*.037+Math.sin(x*.012)*.08;
  return naturalHeight*(1-bankBlend)+riverLevel*bankBlend;
 }
 function makeAnimal(THREE,kind,x,z,scale=1){
