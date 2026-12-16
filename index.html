@@ -450,26 +450,35 @@ function initPrehistoricWorld(){
  const treeMaterials=[0x203e29,0x294d30,0x355d38,0x426b40,0x536f43].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
  const trunkMat=new THREE.MeshStandardMaterial({color:0x59402a,roughness:1});
  let seed=9031;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- const treeCount=1550,trunkGeo=new THREE.CylinderGeometry(.11,.34,1,9),leafGeo=new THREE.IcosahedronGeometry(1,1);
- const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);
- const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*4));
- const dummy=new THREE.Object3D();let trunkN=0;const crownN=[0,0,0,0,0];
+ const treeCount=1550,trunkGeo=new THREE.CylinderGeometry(.10,.38,1,10),branchGeo=new THREE.CylinderGeometry(.055,.13,1,7),leafGeo=new THREE.SphereGeometry(1,12,10);
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),branches=new THREE.InstancedMesh(branchGeo,trunkMat,treeCount*3);
+ const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*5));
+ const dummy=new THREE.Object3D(),upAxis=new THREE.Vector3(0,1,0),branchDirection=new THREE.Vector3();let trunkN=0,branchN=0;const crownN=[0,0,0,0,0];
  for(let i=0;i<treeCount;i++){
   const x=(rand()-.5)*208,z=(rand()-.5)*208,riverZ=Math.sin(x*.035)*8+3;
   const h=terrainHeight(x,z),distanceRiver=Math.abs(z-riverZ);
   if(distanceRiver<5.5||h>24&&rand()<.72)continue;
-  const height=4.8+rand()*6.8,radius=.9+rand()*1.25,scale=.72+rand()*.9,rotation=rand()*6.28;
-  dummy.position.set(x,h+height*.24*scale,z);dummy.rotation.set(0,rotation,0);dummy.scale.set(scale,height*.48*scale,scale);dummy.updateMatrix();trunks.setMatrixAt(trunkN++,dummy.matrix);
-  // Couronne en trois masses organiques, pas de cônes géométriques répétitifs.
-  for(let layer=0;layer<4;layer++){
+  const height=5.5+rand()*7.8,radius=1.05+rand()*1.5,scale=.72+rand()*.9,rotation=rand()*6.28;
+  dummy.position.set(x,h+height*.25*scale,z);dummy.rotation.set((rand()-.5)*.035,rotation,(rand()-.5)*.035);dummy.scale.set(scale,height*.5*scale,scale);dummy.updateMatrix();trunks.setMatrixAt(trunkN++,dummy.matrix);
+  // Trois vraies branches visibles sous le feuillage, orientées vers l'extérieur.
+  for(let b=0;b<3;b++){
+   const angle=rotation+b*2.094+rand()*.45,len=(1.15+rand()*.9)*scale;
+   branchDirection.set(Math.cos(angle)*.72,.42+rand()*.28,Math.sin(angle)*.72).normalize();
+   dummy.position.set(x+Math.cos(angle)*.16*scale,h+height*(.34+b*.075)*scale,z+Math.sin(angle)*.16*scale);
+   dummy.quaternion.setFromUnitVectors(upAxis,branchDirection);dummy.scale.set(.8*scale,len,.8*scale);dummy.updateMatrix();branches.setMatrixAt(branchN++,dummy.matrix);
+  }
+  // Cinq volumes feuillus arrondis et décalés pour casser l'aspect de boule répétée.
+  for(let layer=0;layer<5;layer++){
    const materialIndex=Math.floor(rand()*treeMaterials.length),mesh=crowns[materialIndex],n=crownN[materialIndex];
-   const offset=(rand()-.5)*1.0,spread=radius*(1.18-layer*.16);
-   dummy.position.set(x+offset*scale,h+height*(.39+layer*.145)*scale,z+(rand()-.5)*.8*scale);
-   dummy.rotation.set((rand()-.5)*.25,rotation+rand()*.7,(rand()-.5)*.25);
-   dummy.scale.set(spread*scale,(height*.17+rand()*.5)*scale,spread*(.84+rand()*.28)*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
+   const angle=rotation+layer*2.399+rand()*.55,spread=radius*(layer===0?1.12:.72+rand()*.35);
+   const lateral=layer===0?0:spread*.48;
+   dummy.position.set(x+Math.cos(angle)*lateral*scale+(rand()-.5)*.45,h+height*(layer===0?.73:.66+rand()*.2)*scale,z+Math.sin(angle)*lateral*scale+(rand()-.5)*.45);
+   dummy.rotation.set((rand()-.5)*.22,angle,(rand()-.5)*.22);
+   dummy.scale.set(spread*scale,(height*(layer===0?.22:.16)+rand()*.35)*scale,spread*(.82+rand()*.3)*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
   }
  }
  trunks.count=trunkN;trunks.instanceMatrix.needsUpdate=true;trunks.castShadow=true;trunks.receiveShadow=true;scene.add(trunks);
+ branches.count=branchN;branches.instanceMatrix.needsUpdate=true;branches.castShadow=true;scene.add(branches);
  crowns.forEach((mesh,i)=>{mesh.count=crownN[i];mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);});
  // Rochers, blocs d'éboulis et affleurements dans les hauteurs.
  // Affleurements rocheux instanciés, regroupés surtout sur les hauteurs.
