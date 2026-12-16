@@ -323,22 +323,15 @@ function worldNoise(x,z,seed=0){
  return (a+(b-a)*sx)*(1-sz)+(d+(e-d)*sx)*sz;
 }
 function terrainHeight(x,z){
- // Relief à plusieurs échelles : collines larges, crêtes rocheuses et petites cassures d'érosion.
- const broad=worldNoise(x*.012,z*.012,4)*2-1;
- const middle=worldNoise(x*.034,z*.034,8)*2-1;
- const detail=worldNoise(x*.105,z*.105,13)*2-1;
- const fine=worldNoise(x*.29,z*.29,31)*2-1;
- const ridgeField=1-Math.abs(worldNoise(x*.021,z*.021,22)*2-1);
- const ridgeWarp=(worldNoise(x*.009,z*.009,7)-.5)*2;
- const ridgeLine=Math.max(0,Math.sin(x*.016+z*.012+ridgeWarp*1.35)*.5+.5);
- const mountainMask=Math.max(0,worldNoise(x*.014+3,z*.014-5,41)-.34);
- const sharpRidge=Math.pow(ridgeField,2.15)*Math.pow(ridgeLine,3.1)*Math.pow(mountainMask,1.25)*37;
- const secondaryRidge=Math.pow(Math.max(0,worldNoise(x*.027,z*.027,42)-.48),1.65)*13;
- const foothills=Math.pow(Math.max(0,worldNoise(x*.025,z*.025,16)-.36),1.45)*15;
- const valleyAxis=Math.sin(x*.021)*13+Math.sin(x*.047+1.4)*3+3;
- const valley=-Math.exp(-Math.pow((z-valleyAxis)/19,2))*4.8;
- const erosion=(worldNoise(x*.075,z*.075,52)-.5)*Math.max(0,sharpRidge+secondaryRidge)*.12;
- return broad*6.4+middle*3.4+detail*.72+fine*.22+sharpRidge+secondaryRidge+foothills+valley+erosion;
+ const broad=worldNoise(x*.018,z*.018,4)*2-1;
+ const middle=worldNoise(x*.052,z*.052,8)*2-1;
+ const detail=worldNoise(x*.16,z*.16,13)*2-1;
+ const ridgeNoise=1-Math.abs(worldNoise(x*.027,z*.027,22)*2-1);
+ const ridgeLine=Math.max(0,Math.sin(x*.019+z*.013+worldNoise(x*.01,z*.01,7)*2)*.5+.5);
+ const mountain=Math.pow(ridgeLine,3.8)*Math.pow(ridgeNoise,1.35)*25;
+ const foothills=Math.pow(Math.max(0,worldNoise(x*.035,z*.035,16)-.38),1.5)*12;
+ const valley=-Math.exp(-Math.pow((z-(Math.sin(x*.024)*12+4))/16,2))*3.8;
+ return broad*5.2+middle*2.6+detail*.48+mountain+foothills+valley;
 }
 function makeAnimal(THREE,kind,x,z,scale=1){
  const group=new THREE.Group(),fur=kind==="mammoth"?0x756047:kind==="bison"?0x4c382b:kind==="deer"?0x98704a:0x77766b;
@@ -392,8 +385,8 @@ function initPrehistoricWorld(){
  if(!THREE)return;
  const viewport=$("worldViewport");if(!viewport||prehistoricScene)return;
  viewport.innerHTML="";
- viewport.style.background="linear-gradient(180deg,#b9d2d2 0%,#d1d8c0 48%,#718c67 100%)";
- const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9d2d2);scene.fog=new THREE.FogExp2(0xb9d2d2,.0047);
+ viewport.style.background="#b8d1d0";
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c8c9);scene.fog=new THREE.FogExp2(0xa9c8c9,.0038);
  const camera=new THREE.PerspectiveCamera(48,viewport.clientWidth/Math.max(1,viewport.clientHeight),.1,900);
  camera.position.set(45,34,58);
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
@@ -406,40 +399,31 @@ function initPrehistoricWorld(){
  scene.add(new THREE.HemisphereLight(0xdce9e4,0x59604b,2.1));
  const sun=new THREE.DirectionalLight(0xffedce,3.2);sun.position.set(-55,90,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;sun.shadow.bias=-.00025;scene.add(sun);
  // Terrain maillé à haute résolution avec couleurs naturelles calculées selon l'altitude.
- const size=220,segments=280,geo=new THREE.PlaneGeometry(size,size,segments,segments);geo.rotateX(-Math.PI/2);
+ const size=220,segments=220,geo=new THREE.PlaneGeometry(size,size,segments,segments);geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,colors=[];
  const meadowColor=new THREE.Color(0x657b43),lushColor=new THREE.Color(0x416747),dryColor=new THREE.Color(0x8b8050),rockColor=new THREE.Color(0x817f75),sandColor=new THREE.Color(0x9a8b68);
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=terrainHeight(x,z);pos.setY(i,h);
-  const riverLine=Math.sin(x*.035)*8+3,wet=Math.max(0,1-Math.abs(z-riverLine)/18),high=Math.max(0,Math.min(1,(h-3)/24));
-  const dryPatch=Math.max(0,worldNoise(x*.061,z*.061,91)-.46)*1.65;
-  const exposedRock=Math.max(0,worldNoise(x*.11,z*.11,93)-.58)*high;
-  const variation=(worldNoise(x*.42,z*.42,51)-.5)*.13+(worldNoise(x*.12,z*.12,72)-.5)*.1;
-  const grassColor=meadowColor.clone().lerp(lushColor,Math.min(.8,wet*.8)).lerp(dryColor,Math.min(.68,dryPatch));
-  grassColor.lerp(rockColor,Math.min(.96,Math.pow(high,1.28)*.88+exposedRock*.65));
-  grassColor.r+=variation;grassColor.g+=variation*.82;grassColor.b+=variation*.48;
-  if(h<-.5)grassColor.lerp(sandColor,Math.min(.8,(-h)*.17));
+  const riverLine=Math.sin(x*.035)*8+3,wet=Math.max(0,1-Math.abs(z-riverLine)/15),high=Math.max(0,Math.min(1,(h-4)/18));
+  const dryPatch=Math.max(0,worldNoise(x*.075,z*.075,91)-.48)*1.45;
+  const variation=(worldNoise(x*.42,z*.42,51)-.5)*.11+(worldNoise(x*.12,z*.12,72)-.5)*.09;
+  const grassColor=meadowColor.clone().lerp(lushColor,Math.min(.72,wet*.72)).lerp(dryColor,Math.min(.62,dryPatch));
+  grassColor.lerp(rockColor,Math.pow(high,1.35)*.96);
+  grassColor.r+=variation;grassColor.g+=variation*.8;grassColor.b+=variation*.45;
+  if(h<-.5)grassColor.lerp(sandColor,Math.min(.72,(-h)*.15));
   colors.push(grassColor.r,grassColor.g,grassColor.b);
  }
  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
- // Texture de sol haute définition : terre, mousse, herbes et petits grains en plusieurs échelles.
- const texSize=1024,texData=new Uint8Array(texSize*texSize*4);
- let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
- const texNoise=(x,y,k)=>{const v=Math.sin(x*12.9898+y*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
- for(let y=0;y<texSize;y++)for(let x=0;x<texSize;x++){
-  const i=(y*texSize+x)*4,u=x/texSize,v=y/texSize;
-  const broad=texNoise(Math.floor(u*38),Math.floor(v*38),2),mid=texNoise(Math.floor(u*190),Math.floor(v*190),7),fine=texRand();
-  const fleck=texNoise(Math.floor(u*640),Math.floor(v*640),13);
-  const shade=(broad-.5)*34+(mid-.5)*24+(fine-.5)*18+(fleck>.965?26:0);
-  const moss=Math.max(0,mid-.62)*38,soil=Math.max(0,.3-broad)*23;
-  texData[i]=Math.max(0,Math.min(255,132+shade-soil));
-  texData[i+1]=Math.max(0,Math.min(255,148+shade+moss));
-  texData[i+2]=Math.max(0,Math.min(255,105+shade*.72+moss*.35));texData[i+3]=255;
- }
- const groundTexture=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);
- groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;groundTexture.repeat.set(18,18);groundTexture.magFilter=THREE.LinearFilter;groundTexture.minFilter=THREE.LinearMipmapLinearFilter;groundTexture.generateMipmaps=true;groundTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());groundTexture.colorSpace=THREE.SRGBColorSpace;groundTexture.needsUpdate=true;
- const groundMat=new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture,bumpMap:groundTexture,bumpScale:.22,roughness:1});
- const ground=new THREE.Mesh(geo,groundMat);ground.receiveShadow=true;scene.add(ground);
+ // Texture de sol procédurale : fines variations de terre, mousse et herbes, sans image externe.
+ const texSize=512,texData=new Uint8Array(texSize*texSize*4);
+  let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
+  for(let p=0;p<texSize*texSize;p++){
+   const n=texRand(),grain=texRand(),i=p*4,shade=Math.floor(n*28)+(grain>.96?12:0);
+   texData[i]=158+shade;texData[i+1]=169+shade;texData[i+2]=137+Math.floor(shade*.8);texData[i+3]=255;
+  }
+  const groundTexture=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);
+ groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;groundTexture.repeat.set(24,24);groundTexture.magFilter=THREE.LinearFilter;groundTexture.minFilter=THREE.LinearMipmapLinearFilter;groundTexture.generateMipmaps=true;groundTexture.colorSpace=THREE.SRGBColorSpace;groundTexture.needsUpdate=true;
+ const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture,roughness:1}));ground.receiveShadow=true;scene.add(ground);
  // Rivière en rubans de terrain : lit creusé, berges naturelles et eau peu profonde.
  const points=[];for(let i=0;i<=100;i++){const x=-112+i*2.24,z=Math.sin(x*.028)*7.2+Math.sin(x*.071+1.4)*1.6+2;points.push(new THREE.Vector3(x,terrainHeight(x,z),z));}
  const riverCurve=new THREE.CatmullRomCurve3(points,false,"centripetal");
@@ -460,35 +444,14 @@ function initPrehistoricWorld(){
  }
  const riverBed=riverRibbon(4.5,.42,new THREE.MeshStandardMaterial({color:0x756d50,roughness:1,side:THREE.DoubleSide}));
  const shore=riverRibbon(5.15,.16,new THREE.MeshStandardMaterial({color:0xaaa07b,roughness:1,side:THREE.DoubleSide}));
- const waterNormalData=new Uint8Array(256*256*4);
- for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4,nx=Math.sin(x*.19+Math.sin(y*.08)*2)*.22,ny=Math.cos(y*.17+Math.sin(x*.06)*2)*.22;waterNormalData[i]=Math.round(128+nx*127);waterNormalData[i+1]=Math.round(128+ny*127);waterNormalData[i+2]=250;waterNormalData[i+3]=255;}
- const waterNormal=new THREE.DataTexture(waterNormalData,256,256,THREE.RGBAFormat);waterNormal.wrapS=waterNormal.wrapT=THREE.RepeatWrapping;waterNormal.repeat.set(3,2);waterNormal.needsUpdate=true;
- const waterMat=new THREE.MeshStandardMaterial({color:0x397d83,roughness:.18,metalness:.12,normalMap:waterNormal,normalScale:new THREE.Vector2(.65,.65),transparent:true,opacity:.9,side:THREE.DoubleSide});
- const water=riverRibbon(2.15,.12,waterMat);
- // Petites cascades et embruns aux ruptures de berge, avec écume claire animée.
- // Atmosphère vivante : poussières lumineuses et pollen portés par la brise.
- const airCount=520,airPositions=new Float32Array(airCount*3),airPhases=new Float32Array(airCount);
- for(let i=0;i<airCount;i++){const x=(rand()-.5)*205,z=(rand()-.5)*205;airPositions[i*3]=x;airPositions[i*3+1]=terrainHeight(x,z)+1+rand()*18;airPositions[i*3+2]=z;airPhases[i]=rand()*Math.PI*2;}
- const airGeo=new THREE.BufferGeometry();airGeo.setAttribute("position",new THREE.BufferAttribute(airPositions,3));
- const airMat=new THREE.PointsMaterial({color:0xf4edc9,size:.22,transparent:true,opacity:.38,depthWrite:false,sizeAttenuation:true});
- const atmosphere=new THREE.Points(airGeo,airMat);scene.add(atmosphere);
- const waterfalls=[];
- for(const t of [.22,.56,.82]){
-  const p=riverCurve.getPointAt(t),tan=riverCurve.getTangentAt(t),angle=Math.atan2(tan.x,tan.z);
-  const rocks=new THREE.Mesh(new THREE.DodecahedronGeometry(3.1,1),new THREE.MeshStandardMaterial({color:0x66685e,roughness:1}));
-  rocks.position.set(p.x,p.y+.35,p.z);rocks.scale.set(1.5,.48,.9);rocks.rotation.y=angle;rocks.castShadow=true;scene.add(rocks);
-  const sheet=new THREE.Mesh(new THREE.PlaneGeometry(4.1,2.8,12,10),new THREE.MeshStandardMaterial({color:0xb8e6e5,transparent:true,opacity:.68,roughness:.12,metalness:.08,side:THREE.DoubleSide,depthWrite:false}));
-  sheet.position.set(p.x,p.y-1.05,p.z);sheet.rotation.y=angle;scene.add(sheet);
-  const foam=new THREE.Mesh(new THREE.TorusGeometry(2.2,.18,6,32),new THREE.MeshBasicMaterial({color:0xd9f4e9,transparent:true,opacity:.62}));
-  foam.rotation.x=Math.PI/2;foam.position.set(p.x,p.y-.38,p.z);scene.add(foam);waterfalls.push({sheet,foam,phase:t*12});
- }
+ const water=riverRibbon(2.15,.12,new THREE.MeshStandardMaterial({color:0x397d83,roughness:.3,metalness:.04,transparent:true,opacity:.88,side:THREE.DoubleSide}));
   // Forêt réaliste optimisée : troncs et couronnes feuillues instanciés.
  const treeMaterials=[0x203e29,0x294d30,0x355d38,0x426b40,0x536f43].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
  const trunkMat=new THREE.MeshStandardMaterial({color:0x59402a,roughness:1});
  let seed=9031;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- const treeCount=1550,trunkGeo=new THREE.CylinderGeometry(.11,.31,1,9),leafGeo=new THREE.IcosahedronGeometry(1,1);
+ const treeCount=1250,trunkGeo=new THREE.CylinderGeometry(.13,.34,1,7),leafGeo=new THREE.SphereGeometry(1,9,7);
  const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);
- const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*4));
+ const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*3));
  const dummy=new THREE.Object3D();let trunkN=0;const crownN=[0,0,0,0,0];
  for(let i=0;i<treeCount;i++){
   const x=(rand()-.5)*208,z=(rand()-.5)*208,riverZ=Math.sin(x*.035)*8+3;
@@ -497,46 +460,27 @@ function initPrehistoricWorld(){
   const height=4.8+rand()*6.8,radius=.9+rand()*1.25,scale=.72+rand()*.9,rotation=rand()*6.28;
   dummy.position.set(x,h+height*.24*scale,z);dummy.rotation.set(0,rotation,0);dummy.scale.set(scale,height*.48*scale,scale);dummy.updateMatrix();trunks.setMatrixAt(trunkN++,dummy.matrix);
   // Couronne en trois masses organiques, pas de cônes géométriques répétitifs.
-  for(let layer=0;layer<4;layer++){
+  for(let layer=0;layer<3;layer++){
    const materialIndex=Math.floor(rand()*treeMaterials.length),mesh=crowns[materialIndex],n=crownN[materialIndex];
-   const offset=(rand()-.5)*1.05,spread=radius*(1.18-layer*.16);
-   dummy.position.set(x+offset*scale,h+height*(.38+layer*.145)*scale,z+(rand()-.5)*.82*scale);
+   const offset=(rand()-.5)*.8,spread=radius*(1.15-layer*.17);
+   dummy.position.set(x+offset*scale,h+height*(.45+layer*.18)*scale,z+(rand()-.5)*.65*scale);
    dummy.rotation.set((rand()-.5)*.25,rotation+rand()*.7,(rand()-.5)*.25);
-   dummy.scale.set(spread*scale,(height*.17+rand()*.48)*scale,spread*(.82+rand()*.32)*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
+   dummy.scale.set(spread*scale,(height*.19+rand()*.55)*scale,spread*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
   }
  }
  trunks.count=trunkN;trunks.instanceMatrix.needsUpdate=true;trunks.castShadow=true;trunks.receiveShadow=true;scene.add(trunks);
  crowns.forEach((mesh,i)=>{mesh.count=crownN[i];mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);});
  // Rochers, blocs d'éboulis et affleurements dans les hauteurs.
  // Affleurements rocheux instanciés, regroupés surtout sur les hauteurs.
- const rockMaterials=[0x77766d,0x625f58,0x918b7d,0x514f4b].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96}));
- const rockGeo=new THREE.DodecahedronGeometry(1,1),rockGroups=rockMaterials.map(m=>new THREE.InstancedMesh(rockGeo,m,260)),rockCounts=[0,0,0,0];
- for(let i=0;i<920;i++){
-  const x=(rand()-.5)*210,z=(rand()-.5)*210,h=terrainHeight(x,z),slope=Math.abs(terrainHeight(x+1,z)-terrainHeight(x-1,z))+Math.abs(terrainHeight(x,z+1)-terrainHeight(x,z-1));
-  if((h<5&&rand()<.9)||(slope<1.1&&rand()<.62))continue;
-  const groupIndex=Math.floor(rand()*rockGroups.length),mesh=rockGroups[groupIndex],n=rockCounts[groupIndex]++;
-  dummy.position.set(x,h+.18,z);dummy.rotation.set(rand()*.7,rand()*6,rand()*.7);
-  const r=.28+rand()*2.15;dummy.scale.set(r,r*(.42+rand()*.75),r*(.65+rand()*.65));dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);
- }
- rockGroups.forEach((mesh,i)=>{mesh.count=rockCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);});
- // Petits buissons et touffes de fougères pour casser les grandes surfaces uniformes.
- const shrubMats=[0x344f2d,0x536b37,0x71804a].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
- const shrubs=shrubMats.map(m=>new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),m,520)),shrubCounts=[0,0,0];
- for(let i=0;i<1150;i++){
-  const x=(rand()-.5)*208,z=(rand()-.5)*208,riverZ=Math.sin(x*.035)*8+3,h=terrainHeight(x,z);
-  if(Math.abs(z-riverZ)<6||h>29||rand()<.18)continue;
-  const k=Math.floor(rand()*3),r=.35+rand()*.8;dummy.position.set(x,h+r*.28,z);dummy.rotation.set(rand()*.3,rand()*6,rand()*.3);dummy.scale.set(r*1.35,r*.58,r);dummy.updateMatrix();shrubs[k].setMatrixAt(shrubCounts[k]++,dummy.matrix);
- }
- shrubs.forEach((mesh,i)=>{mesh.count=shrubCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);});
+ const rockMat=new THREE.MeshStandardMaterial({color:0x77766d,roughness:1});
+ const rockMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),rockMat,420);
+ for(let i=0;i<420;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210,h=terrainHeight(x,z);if(h<6&&rand()<.86)continue;dummy.position.set(x,h+.25,z);dummy.rotation.set(rand(),rand()*6,rand());const r=.35+rand()*2.3;dummy.scale.set(r,r*(.5+rand()),r*(.7+rand()*.7));dummy.updateMatrix();rockMesh.setMatrixAt(i,dummy.matrix);}
+ rockMesh.castShadow=true;rockMesh.receiveShadow=true;scene.add(rockMesh);
  // Herbes, fougères et buissons bas en touffes variées.
- const fernMats=[0x71844a,0x879052,0x536e3c].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
- const grassGroups=fernMats.map(m=>new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,5),m,1200)),grassCounts=[0,0,0];
- for(let i=0;i<2700;i++){
-  const x=(rand()-.5)*210,z=(rand()-.5)*210;if(Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;
-  const h=terrainHeight(x,z),r=.1+rand()*.32,k=Math.floor(rand()*3),mesh=grassGroups[k],n=grassCounts[k]++;
-  dummy.position.set(x,h+r*.48,z);dummy.rotation.set((rand()-.5)*.34,rand()*6,(rand()-.5)*.34);dummy.scale.set(r,r*(1.7+rand()*1.5),r);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);
- }
- grassGroups.forEach((mesh,i)=>{mesh.count=grassCounts[i];mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);});
+ const fernMat=new THREE.MeshStandardMaterial({color:0x71844a,roughness:1});
+ const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,5),fernMat,1450);
+ for(let i=0;i<1450;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210;if(Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;const h=terrainHeight(x,z),r=.12+rand()*.3;dummy.position.set(x,h+r*.5,z);dummy.rotation.set((rand()-.5)*.3,rand()*6,(rand()-.5)*.3);dummy.scale.set(r,r*2.5,r);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}
+ grass.instanceMatrix.needsUpdate=true;scene.add(grass);
  // Faune préhistorique : troupeaux organisés avec comportements autonomes.
  const animals=[];
  const herds=[
@@ -689,7 +633,7 @@ function initPrehistoricWorld(){
   economyClock+=dt;eventClock+=dt;
   if(economyClock>=10){economyClock=0;const j=s.world.jobs;worldRes.wood+=j.gatherer*(1+(s.world.tools.axe||0)*.5);worldRes.food+=j.farmer*2+j.hunter;worldRes.stone+=Math.floor(j.builder/2);worldRes.berries+=Math.floor(j.gatherer/2);worldRes.food=Math.max(0,worldRes.food-Math.ceil(s.world.population/3));s.world.happiness=Math.max(10,Math.min(100,s.world.happiness+(worldRes.food>0?1:-4)));syncEra();save();updateCivilizationPanel();}
   if(eventClock>=75){eventClock=0;const ev=Math.floor(rand()*4),events=["Journée paisible","Migration de bisons : +3 nourriture","Pluie abondante : récoltes favorisées","Hiver rude : bonheur diminué"];s.world.event=events[ev];if(ev===1)worldRes.food+=3;if(ev===3)s.world.happiness=Math.max(10,s.world.happiness-8);save();updateCivilizationPanel();toast(s.world.event);}
-  for(let i=0;i<airCount;i++){const k=i*3;airPositions[k]+=Math.sin(frame*.22+airPhases[i])*.006;airPositions[k+1]+=.003+Math.sin(frame*.35+airPhases[i])*.002;if(airPositions[k+1]>terrainHeight(airPositions[k],airPositions[k+2])+20)airPositions[k+1]=terrainHeight(airPositions[k],airPositions[k+2])+1; }airGeo.attributes.position.needsUpdate=true;waterMat.opacity=.88+Math.sin(frame*1.1)*.035;waterNormal.offset.x=(frame*.008)%1;waterNormal.offset.y=(frame*.004)%1;waterfalls.forEach((f,i)=>{f.sheet.position.y+=Math.sin(frame*2+f.phase)*.0015;f.sheet.material.opacity=.56+Math.sin(frame*2.4+f.phase)*.12;f.foam.scale.setScalar(1+Math.sin(frame*1.8+f.phase)*.09);f.foam.material.opacity=.42+Math.sin(frame*2.1+f.phase)*.16;});renderer.render(scene,camera);
+  water.material.opacity=.9+Math.sin(frame*1.1)*.035;renderer.render(scene,camera);
  };
  animate();
  const resize=()=>{if(!viewport.isConnected){alive=false;renderer.dispose();return;}const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};
