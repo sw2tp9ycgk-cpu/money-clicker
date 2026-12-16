@@ -627,8 +627,7 @@ function initPrehistoricWorld(){
  const resize=()=>{if(!viewport.isConnected){alive=false;renderer.dispose();return;}const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};
  const observer=new ResizeObserver(resize);observer.observe(viewport);
  prehistoricScene={scene,camera,renderer,animals,observer,zoom:(factor)=>{distance*=factor;updateCamera();},center:()=>{target.set(0,1,0);distance=105;updateCamera();}};
- $("worldCount").textContent="Vallée sauvage";
- $("worldDetails").innerHTML="<b>La vallée préhistorique</b><p class='muted'>Un monde sauvage à explorer. Observe les troupeaux, les forêts, les reliefs et la rivière.</p><span class='pill'>Ère préhistorique</span>";
+ // Le panneau de civilisation et de construction est rendu par updateCivilizationPanel().
 }
 function renderWorld(){
  const viewport=$("worldViewport");
