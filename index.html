@@ -447,13 +447,30 @@ function initPrehistoricWorld(){
  const shore=riverRibbon(5.35,-.10,new THREE.MeshStandardMaterial({color:0xb8aa7c,roughness:1,side:THREE.DoubleSide}));
  const water=riverRibbon(2.75,-.62,new THREE.MeshStandardMaterial({color:0x4b9eaa,roughness:.2,metalness:.06,transparent:true,opacity:.96,side:THREE.DoubleSide}));
   // Forêt réaliste optimisée : troncs et couronnes feuillues instanciés.
- const treeMaterials=[0x203e29,0x294d30,0x355d38,0x426b40,0x536f43].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
- const trunkMat=new THREE.MeshStandardMaterial({color:0x59402a,roughness:1});
  let seed=9031;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ // Textures procédurales haute définition : stries d'écorce et feuillage nuancé.
+ const barkSize=256,barkData=new Uint8Array(barkSize*barkSize*4);
+ for(let y=0;y<barkSize;y++)for(let x=0;x<barkSize;x++){
+  const i=(y*barkSize+x)*4,n=Math.sin(x*.31+Math.sin(x*.07)*3+Math.sin(y*.025)*2)*.5+Math.sin(x*.83+y*.04)*.22+(rand()-.5)*.24;
+  const groove=Math.pow(Math.max(0,Math.sin(x*.19+Math.sin(x*.045)*2)),18)*32,shade=Math.max(0,Math.min(255,112+n*54-groove));
+  barkData[i]=shade*1.08;barkData[i+1]=shade*.78;barkData[i+2]=shade*.53;barkData[i+3]=255;
+ }
+ const barkTexture=new THREE.DataTexture(barkData,barkSize,barkSize,THREE.RGBAFormat);
+ barkTexture.wrapS=THREE.RepeatWrapping;barkTexture.wrapT=THREE.RepeatWrapping;barkTexture.repeat.set(2,2);barkTexture.colorSpace=THREE.SRGBColorSpace;barkTexture.magFilter=THREE.LinearFilter;barkTexture.minFilter=THREE.LinearMipmapLinearFilter;barkTexture.generateMipmaps=true;barkTexture.needsUpdate=true;
+ const leafSize=256,leafData=new Uint8Array(leafSize*leafSize*4);
+ for(let y=0;y<leafSize;y++)for(let x=0;x<leafSize;x++){
+  const i=(y*leafSize+x)*4,n=Math.sin(x*.17+Math.sin(y*.12)*2)*.5+Math.sin(y*.29+x*.11)*.25+(rand()-.5)*.35;
+  const speck=Math.sin(x*.91+y*.73)> .94?18:0,shade= Math.max(0,Math.min(255,105+n*48+speck));
+  leafData[i]=shade*.72;leafData[i+1]=shade*1.12;leafData[i+2]=shade*.62;leafData[i+3]=255;
+ }
+ const leafTexture=new THREE.DataTexture(leafData,leafSize,leafSize,THREE.RGBAFormat);
+ leafTexture.wrapS=leafTexture.wrapT=THREE.RepeatWrapping;leafTexture.repeat.set(2,2);leafTexture.colorSpace=THREE.SRGBColorSpace;leafTexture.magFilter=THREE.LinearFilter;leafTexture.minFilter=THREE.LinearMipmapLinearFilter;leafTexture.generateMipmaps=true;leafTexture.needsUpdate=true;
+ const treeMaterials=[0x203e29,0x294d30,0x355d38,0x426b40,0x536f43].map(color=>new THREE.MeshStandardMaterial({color,map:leafTexture,roughness:1}));
+ const trunkMat=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTexture,bumpMap:barkTexture,bumpScale:.16,roughness:1});
  const treeCount=1550,trunkGeo=new THREE.CylinderGeometry(.10,.4,1,11),branchGeo=new THREE.CylinderGeometry(.045,.14,1,7),leafGeo=new THREE.SphereGeometry(1,14,11);
  const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),branches=new THREE.InstancedMesh(branchGeo,trunkMat,treeCount*5);
  const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*5));
- const pineGeo=new THREE.ConeGeometry(1,1,9,3),pineMat=new THREE.MeshStandardMaterial({color:0x31543a,roughness:1});
+ const pineGeo=new THREE.ConeGeometry(1,1,9,3),pineMat=new THREE.MeshStandardMaterial({color:0x31543a,map:leafTexture,roughness:1});
  const pines=new THREE.InstancedMesh(pineGeo,pineMat,treeCount*3);
  const dummy=new THREE.Object3D(),upAxis=new THREE.Vector3(0,1,0),branchDirection=new THREE.Vector3();let trunkN=0,branchN=0,pineN=0;const crownN=[0,0,0,0,0];
  for(let i=0;i<treeCount;i++){
