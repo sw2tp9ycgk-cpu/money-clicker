@@ -415,7 +415,7 @@ function initPrehistoricWorld(){
  }
  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  // Texture de sol procédurale : fines variations de terre, mousse et herbes, sans image externe.
- const texSize=512,texData=new Uint8Array(texSize*texSize*4);
+ const texSize=640,texData=new Uint8Array(texSize*texSize*4);
   let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
   for(let p=0;p<texSize*texSize;p++){
    const n=texRand(),grain=texRand(),i=p*4,shade=Math.floor(n*28)+(grain>.96?12:0);
@@ -449,9 +449,9 @@ function initPrehistoricWorld(){
  const treeMaterials=[0x203e29,0x294d30,0x355d38,0x426b40,0x536f43].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
  const trunkMat=new THREE.MeshStandardMaterial({color:0x59402a,roughness:1});
  let seed=9031;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- const treeCount=1250,trunkGeo=new THREE.CylinderGeometry(.13,.34,1,7),leafGeo=new THREE.SphereGeometry(1,9,7);
+ const treeCount=1550,trunkGeo=new THREE.CylinderGeometry(.11,.34,1,9),leafGeo=new THREE.IcosahedronGeometry(1,1);
  const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);
- const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*3));
+ const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*4));
  const dummy=new THREE.Object3D();let trunkN=0;const crownN=[0,0,0,0,0];
  for(let i=0;i<treeCount;i++){
   const x=(rand()-.5)*208,z=(rand()-.5)*208,riverZ=Math.sin(x*.035)*8+3;
@@ -460,12 +460,12 @@ function initPrehistoricWorld(){
   const height=4.8+rand()*6.8,radius=.9+rand()*1.25,scale=.72+rand()*.9,rotation=rand()*6.28;
   dummy.position.set(x,h+height*.24*scale,z);dummy.rotation.set(0,rotation,0);dummy.scale.set(scale,height*.48*scale,scale);dummy.updateMatrix();trunks.setMatrixAt(trunkN++,dummy.matrix);
   // Couronne en trois masses organiques, pas de cônes géométriques répétitifs.
-  for(let layer=0;layer<3;layer++){
+  for(let layer=0;layer<4;layer++){
    const materialIndex=Math.floor(rand()*treeMaterials.length),mesh=crowns[materialIndex],n=crownN[materialIndex];
-   const offset=(rand()-.5)*.8,spread=radius*(1.15-layer*.17);
-   dummy.position.set(x+offset*scale,h+height*(.45+layer*.18)*scale,z+(rand()-.5)*.65*scale);
+   const offset=(rand()-.5)*1.0,spread=radius*(1.18-layer*.16);
+   dummy.position.set(x+offset*scale,h+height*(.39+layer*.145)*scale,z+(rand()-.5)*.8*scale);
    dummy.rotation.set((rand()-.5)*.25,rotation+rand()*.7,(rand()-.5)*.25);
-   dummy.scale.set(spread*scale,(height*.19+rand()*.55)*scale,spread*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
+   dummy.scale.set(spread*scale,(height*.17+rand()*.5)*scale,spread*(.84+rand()*.28)*scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);crownN[materialIndex]++;
   }
  }
  trunks.count=trunkN;trunks.instanceMatrix.needsUpdate=true;trunks.castShadow=true;trunks.receiveShadow=true;scene.add(trunks);
