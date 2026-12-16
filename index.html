@@ -100,7 +100,7 @@ body[data-theme="neon"] .tab.active{background:#66377c;color:#ffe7ff;border-colo
 <section class="panel"><button class="shop-toggle" type="button" data-shop-toggle="side-advanced" aria-expanded="false">✨ Améliorations avancées <span class="pill">À débloquer</span><span class="toggle-arrow">＋</span></button><div class="shop-content" id="shop-side-advanced" hidden><p class="muted">Débloque ces bonus en montant de niveau. Chaque achat renforce encore leur effet.</p><div id="advancedShop"></div></div></section>
 <section class="panel"><button class="shop-toggle" type="button" data-shop-toggle="side-progress" aria-expanded="false">📊 Progression <span class="pill">Carrière</span><span class="toggle-arrow">＋</span></button><div class="shop-content" id="shop-side-progress" hidden><div class="line"><span class="muted">Progression du niveau</span><b id="levelText">0 / 100</b></div><div class="progress"><i id="levelProgress"></i></div><p class="muted">Gagne des pièces pour faire monter ton niveau.</p></div></section></aside></div>
 <div class="notice">Version 0.9 — Améliorations avancées : débloque des bonus de plus en plus puissants. Les scores ne sont pas encore vérifiés côté serveur ; les paiements réels ne sont pas activés.</div>
-<footer class="footer">Money Clicker · Version 0.9 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="footer">Money Clicker · Version 0.9 · <button class="secondary" id="resetBtn">Recommencer à zéro (garder mon compte)</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
@@ -796,7 +796,29 @@ $("advancedShop").addEventListener("click",event=>{const button=event.target.clo
 $("businessShop").addEventListener("click",event=>{const button=event.target.closest("[data-buy-business]");if(!button)return;const business=businessTypes.find(b=>b.id===button.dataset.buyBusiness);if(!business)return;const cost=businessCost(business);if(s.points<cost)return;s.points-=cost;s.businesses[business.id]=(s.businesses[business.id]||0)+1;save();toast(business.name+" acheté !");});
 setInterval(()=>{updateEventDisplay();const baseIncome=totalIncome();const income=baseIncome*(connectedToGame()?eventIncomeMultiplier():1);if(income>0){earn(income);save()}},1000);
 updateEventDisplay();
-$("resetBtn").addEventListener("click",()=>{if(confirm("Réinitialiser toute la partie sauvegardée sur cet appareil ?")){s={...defaults,missions:{...defaults.missions}};save();toast("Partie réinitialisée")}});
+$("resetBtn").addEventListener("click",async()=>{
+ if(!confirm("Recommencer toute ta progression à zéro ? Ton compte restera connecté, mais ta sauvegarde actuelle sera remplacée."))return;
+ if(!confirm("Dernière confirmation : cette action est irréversible. Veux-tu vraiment effacer ta progression ?"))return;
+ const user=auth.currentUser;
+ cloudReady=false;
+ clearTimeout(cloudSaveTimer);
+ s={...defaults,world:{...defaults.world},businesses:{...defaults.businesses},advanced:{...defaults.advanced},missions:{...defaults.missions},achievements:{},unlockedTitles:{},friends:[],nickname:user?.displayName||s.nickname||"Joueur"};
+ localStorage.setItem("moneyClickerSave",JSON.stringify(s));
+ render();
+ try{
+  if(user){
+   await setDoc(doc(db,"players",user.uid),{...s,updatedAt:serverTimestamp()});
+   await setDoc(doc(db,"leaderboard",user.uid),{uid:user.uid,nickname:s.nickname||"Joueur",points:0,updatedAt:serverTimestamp()});
+   authMessage("Nouvelle partie créée. Ton compte est toujours connecté !");
+  }else{
+   authMessage("Nouvelle partie créée sur cet appareil. Connecte-toi pour la sauvegarder en ligne.");
+  }
+  toast("Nouvelle partie ! Rechargement…");
+  setTimeout(()=>location.reload(),700);
+ }catch(error){
+  authMessage("La réinitialisation locale est faite, mais la sauvegarde en ligne n'a pas pu être remplacée. Vérifie ta connexion puis réessaie.",true);
+ }
+});
 render();
 renderWorld();
 $("nickname").value=s.nickname||"";
