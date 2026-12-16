@@ -470,6 +470,8 @@ function initPrehistoricWorld(){
  // Lacs naturels répartis dans les différentes régions, avec rives discrètement irrégulières.
  const lakeSpecs=[[-155,-125,23,18,5.8],[125,148,27,20,6.4],[225,-142,20,25,5.5],[-35,218,25,19,6.0]];
  const lakeMaterial=new THREE.MeshStandardMaterial({color:0x477f83,roughness:.18,metalness:.035,transparent:true,opacity:.94,side:THREE.DoubleSide});
+ // Zone d’eau exacte des lacs, utilisée pour exclure toute végétation et tout rocher.
+ const isInsideLake=(x,z,margin=0)=>lakeSpecs.some(([lx,lz,rx,rz])=>Math.pow((x-lx)/Math.max(1,rx*.72+margin),2)+Math.pow((z-lz)/Math.max(1,rz*.72+margin),2)<1);
  lakeSpecs.forEach(([lx,lz,rx,rz,depth],index)=>{
   const lakeGeo=new THREE.CircleGeometry(1,64);
   lakeGeo.rotateX(-Math.PI/2);
@@ -609,7 +611,7 @@ function initPrehistoricWorld(){
  // Herbes et petites fougères en touffes irrégulières.
  const fernMat=new THREE.MeshStandardMaterial({color:0x71844a,roughness:1});
  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,5),fernMat,5200);
- for(let i=0;i<5200;i++){const x=(rand()-.5)*630,z=(rand()-.5)*630;if(Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;const h=terrainHeight(x,z),r=.12+rand()*.3;dummy.position.set(x,h+r*.5,z);dummy.rotation.set((rand()-.5)*.3,rand()*6,(rand()-.5)*.3);dummy.scale.set(r,r*2.5,r);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}
+ for(let i=0;i<5200;i++){const x=(rand()-.5)*630,z=(rand()-.5)*630;if(isInsideLake(x,z,1)||Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;const h=terrainHeight(x,z),r=.12+rand()*.3;dummy.position.set(x,h+r*.5,z);dummy.rotation.set((rand()-.5)*.3,rand()*6,(rand()-.5)*.3);dummy.scale.set(r,r*2.5,r);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}
  grass.instanceMatrix.needsUpdate=true;scene.add(grass);
  // Sous-bois : petits buissons en groupes, avec volumes et nuances de feuillage.
  const shrubMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
@@ -619,7 +621,7 @@ function initPrehistoricWorld(){
  const shrubColors=[0x526d3c,0x657d43,0x78894b,0x3e5b37,0x899454];
  for(let i=0;i<1000;i++){
   const x=(rand()-.5)*628,z=(rand()-.5)*628;
-  if(Math.abs(z-(Math.sin(x*.035)*8+3))<5)continue;
+  if(isInsideLake(x,z,1)||Math.abs(z-(Math.sin(x*.035)*8+3))<5)continue;
   const h=terrainHeight(x,z);if(h>29&&rand()<.8)continue;
   const cluster=.65+rand()*1.25,angle=rand()*Math.PI*2;
   for(let j=0;j<4;j++){
@@ -645,7 +647,7 @@ function initPrehistoricWorld(){
  const logColors=[0x554331,0x6b5138,0x786044,0x493d31,0x89704c];
  for(let i=0;i<150;i++){
   const x=(rand()-.5)*620,z=(rand()-.5)*620;
-  if(Math.abs(z-(Math.sin(x*.035)*8+3))<8)continue;
+  if(isInsideLake(x,z,1)||Math.abs(z-(Math.sin(x*.035)*8+3))<8)continue;
   const h=terrainHeight(x,z);if(h>31&&rand()<.85)continue;
   const length=2.2+rand()*4.6,yaw=rand()*Math.PI*2;
   dummy.position.set(x,h+.22,z);dummy.rotation.set((rand()-.5)*.12,yaw,Math.PI/2+(rand()-.5)*.12);
