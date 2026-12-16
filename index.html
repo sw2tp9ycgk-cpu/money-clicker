@@ -67,9 +67,9 @@ let cloudReady=false, activeCloudUid=null, cloudSaveTimer=null, stopLeaderboard=
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
-const defaults={points:0,clicks:0,level:0,earned:0,auto:0,mult:0,businesses:{lemonade:0,fastfood:0,supermarket:0,factory:0,bank:0},advanced:{turbo:0,generator:0,ultimate:0},missions:{first:false,capital:false,business:false},dailyDate:"",nickname:"Joueur",friends:[]};
+const defaults={points:0,clicks:0,level:0,earned:0,auto:0,mult:0,businesses:{lemonade:0,fastfood:0,supermarket:0,factory:0,bank:0},advanced:{turbo:0,generator:0,ultimate:0},achievements:{},missions:{first:false,capital:false,business:false},dailyDate:"",nickname:"Joueur",friends:[]};
 let s={...defaults};
-try{const old=JSON.parse(localStorage.getItem("moneyClickerSave")||"null");if(old)s={...defaults,...old,friends:Array.isArray(old.friends)?old.friends:[],missions:{...defaults.missions,...(old.missions||{})},achievements:{...(old.achievements||{})}}}catch(e){}
+try{const old=JSON.parse(localStorage.getItem("moneyClickerSave")||"null");if(old)s={...defaults,...old,businesses:{...defaults.businesses,...(old.businesses||{})},advanced:{...defaults.advanced,...(old.advanced||{})},friends:Array.isArray(old.friends)?old.friends:[],missions:{...defaults.missions,...(old.missions||{})},achievements:{...(old.achievements||{})}}}catch(e){}
 const $=id=>document.getElementById(id),fmt=n=>Math.floor(n).toLocaleString("fr-FR");
 const advancedDefs=[{id:"turbo",name:"🚀 Turbo clic",desc:"+5 pièces par clic et par niveau.",base:1500,unlock:2},{id:"generator",name:"⚙️ Générateur avancé",desc:"+10 pièces par seconde et par niveau.",base:10000,unlock:4},{id:"ultimate",name:"💎 Multiplicateur ultime",desc:"Multiplie tous tes gains par 1,5 à chaque niveau.",base:75000,unlock:7}];
 const advancedLevel=id=>(s.advanced&&s.advanced[id])||0;
@@ -244,7 +244,7 @@ try{
   if(!auth.currentUser || auth.currentUser.uid!==user.uid) return;
   if(snapshot.exists()){
     const cloudSave=snapshot.data();
-    s={...defaults,...cloudSave,friends:Array.isArray(cloudSave.friends)?cloudSave.friends:[],advanced:{...defaults.advanced,...(cloudSave.advanced||{})},missions:{...defaults.missions,...(cloudSave.missions||{})},achievements:{...(cloudSave.achievements||{})}};
+    s={...defaults,...cloudSave,businesses:{...defaults.businesses,...(cloudSave.businesses||{})},advanced:{...defaults.advanced,...(cloudSave.advanced||{})},friends:Array.isArray(cloudSave.friends)?cloudSave.friends:[],missions:{...defaults.missions,...(cloudSave.missions||{})},achievements:{...(cloudSave.achievements||{})}};
     if(user.displayName) s.nickname=user.displayName;
     localStorage.setItem("moneyClickerSave",JSON.stringify(s));
     render();
@@ -297,5 +297,8 @@ setInterval(()=>{const income=totalIncome();if(income>0){earn(income);save()}},1
 $("resetBtn").addEventListener("click",()=>{if(confirm("Réinitialiser toute la partie sauvegardée sur cet appareil ?")){s={...defaults,missions:{...defaults.missions}};save();toast("Partie réinitialisée")}});
 render();
 $("nickname").value=s.nickname||"";
+</script>
+<script>
+document.querySelectorAll(".tab").forEach(function(button){button.addEventListener("click",function(){document.querySelectorAll(".tab").forEach(function(tab){tab.classList.toggle("active",tab===button)});document.querySelectorAll(".tabview").forEach(function(view){view.classList.toggle("active",view.id==="view-"+button.dataset.tab)});});});
 </script>
 </body></html>
