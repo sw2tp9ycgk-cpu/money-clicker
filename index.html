@@ -75,6 +75,7 @@ body[data-theme="neon"] .tab.active{background:#66377c;color:#ffe7ff;border-colo
 <nav class="tabs" aria-label="Navigation du jeu"><button class="tab active" data-tab="jeu">🎮 Jeu</button><button class="tab" data-tab="missions">🎯 Missions</button><button class="tab" data-tab="succes">🏅 Succès</button><button class="tab" data-tab="classement">🏆 Classement</button><button class="tab" data-tab="amis">🤝 Amis</button><button class="tab" data-tab="compte">👤 Compte</button><button class="tab" data-tab="portefeuille">💼 Portefeuille</button><button class="tab" data-tab="boutique">🛍️ Boutique</button></nav>
 <div class="layout"><main>
 <section class="panel hero tabview active" id="view-jeu"><div class="eyebrow">Ton portefeuille virtuel</div><div class="balance"><span id="points">0</span></div><div class="balance-label">pièces Money Clicker</div>
+<div class="notice" id="eventBanner" aria-live="polite" style="margin:14px 0 0;text-align:left"><b>🎲 Événements</b><div id="eventStatus">Chargement du prochain événement…</div><small id="eventCountdown"></small></div>
 <div class="stats"><div class="stat"><b id="perClick">1</b><span>PIÈCES / CLIC</span></div><div class="stat"><b id="perSecond">0</b><span>PIÈCES / SECONDE</span></div><div class="stat"><b id="level">1</b><span>NIVEAU</span></div></div>
 <div class="coin-wrap"><button class="coin" id="clickBtn" aria-label="Cliquer pour gagner des pièces">M$<small>CLIQUER</small></button></div><div class="gainline">Chaque clic rapporte <b id="gainLabel">1</b> pièce. Continue pour débloquer de nouvelles améliorations.</div>
 <div class="stats"><div class="stat"><b id="clicks">0</b><span>CLICS EFFECTUÉS</span></div><div class="stat"><b id="earned">0</b><span>PIÈCES GAGNÉES</span></div><div class="stat"><b id="nextLevel">100</b><span>PROCHAIN NIVEAU</span></div></div></section>
@@ -146,6 +147,30 @@ const businessCost=b=>Math.floor(b.base*Math.pow(1.15,s.businesses[b.id]||0));
 const achievementDefs=[{id:"firstClick",title:"Premier clic",desc:"Effectue ton tout premier clic.",goal:1,reward:25,metric:()=>s.clicks,unit:"clics"},{id:"click100",title:"Cliqueur régulier",desc:"Effectue 100 clics au total.",goal:100,reward:100,metric:()=>s.clicks,unit:"clics"},{id:"earned1000",title:"Petit épargnant",desc:"Gagne 1 000 pièces au total.",goal:1000,reward:200,metric:()=>s.earned,unit:"pièces gagnées"},{id:"firstBusiness",title:"Entrepreneur",desc:"Achète ton premier commerce ou entreprise.",goal:1,reward:100,metric:()=>businessTypes.reduce((n,b)=>n+(s.businesses[b.id]||0),0),unit:"investissements"},{id:"business10",title:"Grand patron",desc:"Possède 10 investissements.",goal:10,reward:1000,metric:()=>businessTypes.reduce((n,b)=>n+(s.businesses[b.id]||0),0),unit:"investissements"},{id:"millionaire",title:"Millionnaire",desc:"Possède 1 000 000 de pièces en même temps.",goal:1000000,reward:5000,metric:()=>s.points,unit:"pièces"}];
 const businessIncome=()=>businessTypes.reduce((sum,b)=>sum+(s.businesses[b.id]||0)*b.income,0);
 const totalIncome=()=>(s.auto+businessIncome()+10*advancedLevel("generator"))*ultimateMultiplier();
+const eventCycleMs=2*60*60*1000;
+const eventDefs=[
+ {id:"doubleClick",name:"Clics doublés",description:"Chaque clic rapporte deux fois plus !",duration:15*60*1000,clickMultiplier:2,incomeMultiplier:1},
+ {id:"doubleIncome",name:"Revenus automatiques doublés",description:"Tes revenus automatiques sont multipliés par deux si tu restes sur le jeu.",duration:20*60*1000,clickMultiplier:1,incomeMultiplier:2},
+ {id:"clickBonus",name:"Super clic",description:"Chaque clic rapporte 50 % de pièces supplémentaires !",duration:30*60*1000,clickMultiplier:1.5,incomeMultiplier:1}
+];
+function currentEvent(now=Date.now()){
+ const cycle=Math.floor(now/eventCycleMs),cycleStart=cycle*eventCycleMs;
+ let seed=(Math.imul(cycle|0,1664525)+1013904223)>>>0;
+ const event=eventDefs[seed%eventDefs.length];
+ const elapsed=now-cycleStart;
+ return {event,cycleStart,active:elapsed<event.duration,remaining:elapsed<event.duration?event.duration-elapsed:eventCycleMs-elapsed};
+}
+function connectedToGame(){return document.visibilityState==="visible";}
+function eventClickMultiplier(){const state=currentEvent();return connectedToGame()&&state.active?state.event.clickMultiplier:1;}
+function eventIncomeMultiplier(){const state=currentEvent();return connectedToGame()&&state.active?state.event.incomeMultiplier:1;}
+function formatCountdown(ms){const total=Math.max(0,Math.ceil(ms/1000)),hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;return hours>0?hours+" h "+String(minutes).padStart(2,"0")+" min":String(minutes).padStart(2,"0")+" min "+String(seconds).padStart(2,"0")+" s";}
+function updateEventDisplay(){
+ const state=currentEvent();
+ $("eventStatus").textContent=state.active?state.event.name+" — "+state.event.description:"Aucun bonus en cours. Le prochain événement sera tiré au hasard.";
+ $("eventCountdown").textContent=state.active?"Fin du bonus dans : "+formatCountdown(state.remaining):"Prochain événement dans : "+formatCountdown(state.remaining);
+ $("eventBanner").style.borderColor=state.active?"#32c98a":"#66552b";
+}
+
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
 function save(){
   localStorage.setItem("moneyClickerSave",JSON.stringify(s));
@@ -329,7 +354,7 @@ try{
   authMessage("Compte connecté, mais chargement en ligne impossible. Vérifie les règles Firestore.",true);
 }
 });
-$("clickBtn").addEventListener("click",()=>{earn(clickPower());s.clicks++;save()});
+$("clickBtn").addEventListener("click",()=>{earn(clickPower()*eventClickMultiplier());s.clicks++;save()});
 $("clickUpgrade").addEventListener("click",()=>{if(s.points>=clickCost()){s.points-=clickCost();s.level++;save();toast("Clic renforcé !")}});
 $("autoUpgrade").addEventListener("click",()=>{if(s.points>=autoCost()){s.points-=autoCost();s.auto++;save();toast("Entreprise améliorée !")}});
 $("multUpgrade").addEventListener("click",()=>{if(s.points>=multCost()){s.points-=multCost();s.mult++;save();toast("Investissement activé !")}});
@@ -364,7 +389,8 @@ $("themeShop").addEventListener("click",event=>{const button=event.target.closes
 $("coinShop").addEventListener("click",event=>{const button=event.target.closest("[data-coin-action]");if(!button)return;const item=coinDefs.find(entry=>entry.id===button.dataset.coinAction);if(!item)return;s.ownedCoins=Array.isArray(s.ownedCoins)?s.ownedCoins:["classic"];if(!s.ownedCoins.includes(item.id)){if(s.points<item.price)return;s.points-=item.price;s.ownedCoins.push(item.id);toast(item.name+" achetée !");}s.selectedCoin=item.id;save();});
 $("advancedShop").addEventListener("click",event=>{const button=event.target.closest("[data-buy-advanced]");if(!button)return;const upgrade=advancedDefs.find(a=>a.id===button.dataset.buyAdvanced);if(!upgrade||s.level<upgrade.unlock)return;const cost=advancedCost(upgrade);if(s.points<cost)return;s.points-=cost;s.advanced=s.advanced||{turbo:0,generator:0,ultimate:0};s.advanced[upgrade.id]=advancedLevel(upgrade.id)+1;save();toast(upgrade.name+" amélioré !");});
 $("businessShop").addEventListener("click",event=>{const button=event.target.closest("[data-buy-business]");if(!button)return;const business=businessTypes.find(b=>b.id===button.dataset.buyBusiness);if(!business)return;const cost=businessCost(business);if(s.points<cost)return;s.points-=cost;s.businesses[business.id]=(s.businesses[business.id]||0)+1;save();toast(business.name+" acheté !");});
-setInterval(()=>{const income=totalIncome();if(income>0){earn(income);save()}},1000);
+setInterval(()=>{updateEventDisplay();if(!connectedToGame())return;const income=totalIncome()*eventIncomeMultiplier();if(income>0){earn(income);save()}},1000);
+updateEventDisplay();
 $("resetBtn").addEventListener("click",()=>{if(confirm("Réinitialiser toute la partie sauvegardée sur cet appareil ?")){s={...defaults,missions:{...defaults.missions}};save();toast("Partie réinitialisée")}});
 render();
 $("nickname").value=s.nickname||"";
