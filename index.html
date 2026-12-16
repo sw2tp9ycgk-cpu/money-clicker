@@ -569,29 +569,29 @@ function initPrehistoricWorld(){
  }
  shrubs.count=shrubN;shrubs.instanceMatrix.needsUpdate=true;if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
  shrubs.castShadow=true;shrubs.receiveShadow=true;scene.add(shrubs);
- // Roseaux et joncs sur les berges : touffes espacées qui suivent les courbes de la rivière.
+ // Roseaux bien visibles sur les deux berges : touffes plus hautes et plus denses.
  let reedSeed=7719;const reedRand=()=>{reedSeed=(Math.imul(reedSeed,1664525)+1013904223)>>>0;return reedSeed/4294967296;};
- const reedMat=new THREE.MeshStandardMaterial({color:0x667b3d,roughness:1});
- const reedHeadMat=new THREE.MeshStandardMaterial({color:0x76513a,roughness:1});
- const reedStemGeo=new THREE.CylinderGeometry(.025,.055,1,5);
- const reedHeadGeo=new THREE.SphereGeometry(1,7,6);
- const reeds=new THREE.InstancedMesh(reedStemGeo,reedMat,720);
- const reedHeads=new THREE.InstancedMesh(reedHeadGeo,reedHeadMat,720);
+ const reedMat=new THREE.MeshStandardMaterial({color:0x718344,roughness:1});
+ const reedHeadMat=new THREE.MeshStandardMaterial({color:0x80563a,roughness:1});
+ const reedStemGeo=new THREE.CylinderGeometry(.045,.085,1,6);
+ const reedHeadGeo=new THREE.SphereGeometry(1,8,7);
+ const reeds=new THREE.InstancedMesh(reedStemGeo,reedMat,1200);
+ const reedHeads=new THREE.InstancedMesh(reedHeadGeo,reedHeadMat,1200);
  let reedN=0,reedHeadN=0;
- for(let i=0;i<150;i++){
-  const t=.025+reedRand()*.95,p=riverCurve.getPointAt(t),tan=riverCurve.getTangentAt(t);
+ for(let i=0;i<300;i++){
+  const t=.018+reedRand()*.964,p=riverCurve.getPointAt(t),tan=riverCurve.getTangentAt(t);
   const sideX=-tan.z,sideZ=tan.x,bank=reedRand()<.5?-1:1;
-  const baseDistance=5.8+reedRand()*2.2;
-  for(let j=0;j<3;j++){
-   const distance=baseDistance+(reedRand()-.5)*1.5;
-   const x=p.x+sideX*bank*distance+(reedRand()-.5)*.8;
-   const z=p.z+sideZ*bank*distance+(reedRand()-.5)*.8;
-   const h=terrainHeight(x,z),height=.85+reedRand()*1.05;
-   const lean=(reedRand()-.5)*.28,angle=reedRand()*Math.PI*2;
+  const baseDistance=5.5+reedRand()*2.5;
+  for(let j=0;j<4;j++){
+   const distance=baseDistance+(reedRand()-.5)*1.8;
+   const x=p.x+sideX*bank*distance+(reedRand()-.5)*1.1;
+   const z=p.z+sideZ*bank*distance+(reedRand()-.5)*1.1;
+   const h=terrainHeight(x,z),height=1.8+reedRand()*1.7;
+   const lean=(reedRand()-.5)*.24,angle=reedRand()*Math.PI*2;
    dummy.position.set(x,h+height*.5,z);dummy.rotation.set(lean*Math.cos(angle),angle,lean*Math.sin(angle));
-   dummy.scale.set(.8+reedRand()*.45,height,.8+reedRand()*.45);dummy.updateMatrix();reeds.setMatrixAt(reedN++,dummy.matrix);
+   dummy.scale.set(1.05+reedRand()*.55,height,1.05+reedRand()*.55);dummy.updateMatrix();reeds.setMatrixAt(reedN++,dummy.matrix);
    dummy.position.set(x+lean*Math.cos(angle)*height*.42,h+height*.96,z+lean*Math.sin(angle)*height*.42);
-   dummy.rotation.set(0,angle,0);dummy.scale.set(.075,.19,.075);dummy.updateMatrix();reedHeads.setMatrixAt(reedHeadN++,dummy.matrix);
+   dummy.rotation.set(0,angle,0);dummy.scale.set(.12,.28,.12);dummy.updateMatrix();reedHeads.setMatrixAt(reedHeadN++,dummy.matrix);
   }
  }
  reeds.count=reedN;reeds.instanceMatrix.needsUpdate=true;reeds.castShadow=true;scene.add(reeds);
