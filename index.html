@@ -417,9 +417,17 @@ function initPrehistoricWorld(){
  // Texture de sol procédurale : fines variations de terre, mousse et herbes, sans image externe.
  const texSize=640,texData=new Uint8Array(texSize*texSize*4);
   let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
-  for(let p=0;p<texSize*texSize;p++){
-   const n=texRand(),grain=texRand(),i=p*4,shade=Math.floor(n*28)+(grain>.96?12:0);
-   texData[i]=158+shade;texData[i+1]=169+shade;texData[i+2]=137+Math.floor(shade*.8);texData[i+3]=255;
+  for(let y=0;y<texSize;y++)for(let x=0;x<texSize;x++){
+   const p=y*texSize+x,i=p*4,n=texRand(),grain=texRand();
+   const broad=Math.sin(x*.027+Math.sin(y*.018)*2.1)*.5+Math.sin(y*.031+x*.012)*.35;
+   const patch=Math.sin(x*.091+Math.sin(y*.067)*1.7)*.5+Math.cos(y*.083-x*.038)*.35;
+   const soil=Math.max(0,patch-.48)*Math.max(0,broad+.15);
+   const moss=Math.max(0,-patch-.42)*Math.max(0,broad+.1);
+   const shade=(n-.5)*17+(grain>.975?13:0);
+   texData[i]=Math.max(0,Math.min(255,151+shade+soil*27-moss*13));
+   texData[i+1]=Math.max(0,Math.min(255,163+shade+soil*8+moss*18));
+   texData[i+2]=Math.max(0,Math.min(255,127+shade*.72-soil*13+moss*5));
+   texData[i+3]=255;
   }
   const groundTexture=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);
  groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;groundTexture.repeat.set(24,24);groundTexture.magFilter=THREE.LinearFilter;groundTexture.minFilter=THREE.LinearMipmapLinearFilter;groundTexture.generateMipmaps=true;groundTexture.colorSpace=THREE.SRGBColorSpace;groundTexture.needsUpdate=true;
