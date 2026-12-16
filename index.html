@@ -524,7 +524,10 @@ function initPrehistoricWorld(){
  for(let i=0;i<treeCount;i++){
   const x=(rand()-.5)*628,z=(rand()-.5)*628,riverZ=Math.sin(x*.035)*8+3;
   const h=terrainHeight(x,z),distanceRiver=Math.abs(z-riverZ);
-  if(distanceRiver<5.5||h>24&&rand()<.72)continue;
+  // Garder les rives des lacs dégagées : aucune couronne d'arbre dans les bassins ni sur leurs plages.
+  const lakeClearance=[[-155,-125,23,18],[125,148,27,20],[225,-142,20,25],[-35,218,25,19]];
+  const insideLakeShore=lakeClearance.some(([lx,lz,rx,rz])=>Math.pow((x-lx)/(rx+11),2)+Math.pow((z-lz)/(rz+11),2)<1);
+  if(insideLakeShore||distanceRiver<5.5||h>24&&rand()<.72)continue;
   const height=5.5+rand()*8.5,radius=1.05+rand()*1.5,scale=.72+rand()*.9,rotation=rand()*6.28;
   dummy.position.set(x,h+height*.25*scale,z);dummy.rotation.set((rand()-.5)*.035,rotation,(rand()-.5)*.035);dummy.scale.set(scale,height*.5*scale,scale);dummy.updateMatrix();trunks.setMatrixAt(trunkN++,dummy.matrix);
   // Conifères : étages de feuillage arrondis et légèrement décalés, sans pointe géométrique.
