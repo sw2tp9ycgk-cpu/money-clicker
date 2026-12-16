@@ -34,10 +34,36 @@ body[data-theme="neon"] .panel{background:linear-gradient(155deg,#321b42,#1a1027
 body[data-theme="neon"] .stat,body[data-theme="neon"] .upgrade,body[data-theme="neon"] .mission,body[data-theme="neon"] .leader-me{background:#3b2050;border-color:#70418a}
 body[data-theme="neon"] .tab,body[data-theme="neon"] .pill{background:#3b2050;color:#f3d9ff;border-color:#70418a}
 body[data-theme="neon"] .tab.active{background:#66377c;color:#ffe7ff;border-color:#a45bc0}
-.coin[data-coin="star"]{clip-path:polygon(50% 0%,61% 34%,98% 35%,69% 57%,79% 94%,50% 73%,21% 94%,31% 57%,2% 35%,39% 34%);border:0;border-radius:0;filter:drop-shadow(0 10px 0 var(--coin-shadow)) drop-shadow(0 18px 22px #0006)}
-.coin[data-coin="bitcoin"]{border-style:groove;border-width:12px}
-.coin[data-coin="diamond"]{clip-path:polygon(50% 0%,100% 32%,78% 100%,22% 100%,0% 32%);border:0;border-radius:0;filter:drop-shadow(0 10px 0 var(--coin-shadow)) drop-shadow(0 18px 22px #0006)}
-.coin[data-coin="crown"]{clip-path:polygon(0 20%,25% 42%,38% 8%,50% 42%,68% 8%,78% 42%,100% 20%,88% 100%,12% 100%);border:0;border-radius:0;filter:drop-shadow(0 10px 0 var(--coin-shadow)) drop-shadow(0 18px 22px #0006)}
+.coin[data-coin="classic"]{
+ border:9px ridge #ffe39a;
+ background:radial-gradient(circle at 30% 22%,#fff9d8 0 3%,#ffe28a 12%,#e9a92e 38%,#a85b12 78%,#552b08 100%);
+ box-shadow:0 10px 0 #75400d,0 0 18px #ffcf5a88,0 22px 40px #0008,inset 0 0 0 3px #fff0b0,inset 0 0 0 8px #c47b1c,inset -12px -14px 22px #542a0a88;
+ color:#5b3308;text-shadow:0 1px 0 #fff0b0,0 2px 3px #8b4b0b;
+}
+.coin[data-coin="star"]{
+ border:8px ridge #fff0a8;
+ background:radial-gradient(circle at 32% 24%,#fffef0 0 3%,#fff0a1 10%,#e8b83d 38%,#a76a16 76%,#59350b 100%);
+ box-shadow:0 10px 0 #70450e,0 0 20px #ffe58a99,0 22px 40px #0008,inset 0 0 0 3px #fff7cf,inset 0 0 0 9px #bd8427,inset -12px -14px 22px #59350b88;
+ color:#fff5c4;text-shadow:0 2px 3px #67400d,0 0 12px #fff2a8;
+}
+.coin[data-coin="bitcoin"]{
+ border:12px ridge #ffc45b;
+ background:radial-gradient(circle at 30% 22%,#fff1bd 0 2%,#ffc65c 13%,#df861d 43%,#9b480c 78%,#4c2208 100%);
+ box-shadow:0 11px 0 #71340b,0 0 20px #f6a52d88,0 22px 40px #0008,inset 0 0 0 3px #ffe2a0,inset 0 0 0 9px #b96817,inset 0 0 0 13px #f9c45e,inset -13px -15px 24px #55240799;
+ color:#fff0c4;text-shadow:0 2px 3px #71340b,0 0 10px #fff0bd;
+}
+.coin[data-coin="diamond"]{
+ border:8px solid #d8faff;
+ background:linear-gradient(145deg,transparent 0 24%,#ffffff66 25% 27%,transparent 28% 100%),linear-gradient(35deg,transparent 0 48%,#e9ffff99 49% 51%,transparent 52% 100%),radial-gradient(ellipse at 32% 18%,#fff 0 3%,#d9ffff 12%,#73e8ff 32%,#278bcf 62%,#123b86 100%);
+ box-shadow:0 10px 0 #123b70,0 0 20px #74eaffbb,0 0 38px #368bff88,0 22px 40px #0009,inset 0 0 0 3px #fff,inset 0 0 22px #aaf7ff;
+ color:#fff;text-shadow:0 2px 5px #073c79,0 0 12px #fff;
+}
+.coin[data-coin="crown"]{
+ border:8px ridge #fff0a8;
+ background:radial-gradient(ellipse at 50% 18%,#fffbd1 0 3%,#ffe27b 13%,#dca12c 38%,#9a5917 76%,#482508 100%);
+ box-shadow:0 10px 0 #60360d,0 0 20px #ffdb70aa,0 22px 40px #0009,inset 0 0 0 3px #fff4bd,inset 0 0 0 9px #bd7d1d,inset -12px -14px 22px #4e290b99;
+ color:#fff4c9;text-shadow:0 2px 4px #70400d,0 0 12px #fff0a8;
+}
 .coin[data-coin="galaxy"]{position:relative;overflow:hidden;border:8px ridge #d9caff;background:radial-gradient(circle at 22% 18%,#fff 0 1px,transparent 2px),radial-gradient(circle at 76% 24%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 62% 78%,#c9f8ff 0 1px,transparent 2px),radial-gradient(circle at 35% 68%,#fff 0 1px,transparent 2px),radial-gradient(ellipse at 28% 30%,#fff7ff 0 2%,#ffb7ef 5%,#b84bd5 15%,transparent 34%),radial-gradient(ellipse at 72% 62%,#8df5ff 0 2%,#3b8cff 12%,#5140bd 29%,transparent 52%),radial-gradient(ellipse at 48% 54%,#f47be7 0 3%,#8c35c8 17%,#35156f 42%,transparent 66%),radial-gradient(circle at 38% 30%,#30206d 0,#171044 48%,#07091c 78%,#02030c 100%);box-shadow:0 10px 0 #30205d,0 0 15px #b58aff,0 0 34px #7655ff99,0 0 55px #4bdcff66,0 22px 40px #0009,inset 0 0 0 3px #f8eaff,inset 0 0 18px #d76aff99,inset -12px -14px 24px #02030caa;color:#fff;text-shadow:0 1px 3px #16082f,0 0 8px #f4baff,0 0 16px #75eaff;font-family:Georgia,serif;letter-spacing:.02em}
 
 @media(max-width:780px){.shell{padding:14px}.layout{grid-template-columns:1fr}.top{align-items:flex-start}.profile .profile-name{display:none}.panel{padding:16px}.stats{gap:6px}.stat{padding:10px 7px}.stat b{font-size:17px}.coin{width:min(195px,55vw)}}
