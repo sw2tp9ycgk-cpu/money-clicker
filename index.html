@@ -454,10 +454,11 @@ function initPrehistoricWorld(){
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
   const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;scene.add(mesh);return mesh;
  }
- const riverBed=riverRibbon(4.5,.42,new THREE.MeshStandardMaterial({color:0x625d49,roughness:1,side:THREE.DoubleSide}));
- // Berges et eau légèrement surélevées pour éviter que la surface soit masquée par le terrain.
- const shore=riverRibbon(5.35,-.10,new THREE.MeshStandardMaterial({color:0xb8aa7c,roughness:1,side:THREE.DoubleSide}));
- const water=riverRibbon(2.75,-.62,new THREE.MeshStandardMaterial({color:0x4b9eaa,roughness:.2,metalness:.06,transparent:true,opacity:.96,side:THREE.DoubleSide}));
+ const riverBed=riverRibbon(4.7,.42,new THREE.MeshStandardMaterial({color:0x514b3c,roughness:1,side:THREE.DoubleSide}));
+ // Berges graduelles : sable humide, terre sombre et eau aux bords irréguliers.
+ const shore=riverRibbon(5.65,-.10,new THREE.MeshStandardMaterial({color:0xa99a70,roughness:1,side:THREE.DoubleSide}));
+ const wetBank=riverRibbon(3.75,-.34,new THREE.MeshStandardMaterial({color:0x657d70,roughness:.88,side:THREE.DoubleSide}));
+ const water=riverRibbon(2.95,-.64,new THREE.MeshStandardMaterial({color:0x397f89,roughness:.14,metalness:.025,transparent:true,opacity:.97,side:THREE.DoubleSide}));
  // Petites rides de surface qui dérivent doucement avec le courant.
  const rippleMat=new THREE.MeshBasicMaterial({color:0xd5eee0,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false});
  const rippleGeo=new THREE.TorusGeometry(1,.055,5,24);
@@ -545,7 +546,15 @@ function initPrehistoricWorld(){
  crowns.forEach((mesh,i)=>{mesh.count=crownN[i];mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);});
  // Rochers naturels : amas de blocs de tailles, angles et teintes variés.
  const rockMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
- const rockGeo=new THREE.IcosahedronGeometry(1,1);
+ const rockGeo=new THREE.IcosahedronGeometry(1,2);
+ // Déformer légèrement chaque sommet pour obtenir des blocs érodés plutôt que des pierres géométriques parfaites.
+ const rockPositions=rockGeo.attributes.position;
+ for(let v=0;v<rockPositions.count;v++){
+  const x=rockPositions.getX(v),y=rockPositions.getY(v),z=rockPositions.getZ(v);
+  const wobble=1+.095*Math.sin(x*8.7+y*5.1+z*3.4)+.045*Math.cos(y*11.3-z*6.2);
+  rockPositions.setXYZ(v,x*wobble,y*wobble,z*wobble);
+ }
+ rockPositions.needsUpdate=true;rockGeo.computeVertexNormals();
  const rockMesh=new THREE.InstancedMesh(rockGeo,rockMat,1260);
  const rockTint=new THREE.Color();let rockN=0;
  for(let i=0;i<420;i++){
