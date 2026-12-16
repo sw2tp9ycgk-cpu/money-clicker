@@ -357,7 +357,7 @@ function initPrehistoricWorld(){
  const horizon=new THREE.Mesh(new THREE.PlaneGeometry(700,110),new THREE.MeshBasicMaterial({color:0xb6c9b8,transparent:true,opacity:.23,depthWrite:false}));horizon.position.set(0,30,-115);scene.add(horizon);
  const target=new THREE.Vector3(0,1,0);let distance=105,drag=false,lastX=0,lastY=0;
  camera.up.set(0,0,-1);
- const updateCamera=()=>{distance=Math.max(24,Math.min(190,distance));camera.position.set(target.x,target.y+distance,target.z+.001);camera.lookAt(target);};
+ const updateCamera=()=>{distance=Math.max(24,Math.min(190,distance));camera.position.set(target.x,target.y+distance*.82,target.z+distance*.57);camera.up.set(0,1,0);camera.lookAt(target);};
  updateCamera();
  renderer.domElement.addEventListener("pointerdown",e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);renderer.domElement.style.cursor="grabbing";});
  renderer.domElement.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;const scale=distance/Math.max(1,viewport.clientHeight);target.x-=dx*scale;target.z+=dy*scale;updateCamera();});
