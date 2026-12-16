@@ -442,6 +442,23 @@ function initPrehistoricWorld(){
   colors.push(grassColor.r,grassColor.g,grassColor.b);
  }
  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ // Les faces pentues des montagnes exposent la roche, tandis que les replats gardent leur couverture végétale.
+ const terrainNormals=geo.attributes.normal,terrainColors=geo.attributes.color;
+ const exposedRock=new THREE.Color(0x77766f),darkRock=new THREE.Color(0x5d605d);
+ for(let i=0;i<pos.count;i++){
+  const h=pos.getY(i),slope=1-terrainNormals.getY(i);
+  const steep=Math.max(0,Math.min(1,(slope-.12)/.42));
+  const altitude=Math.max(0,Math.min(1,(h-2)/9));
+  const exposure=steep*altitude*.88;
+  if(exposure>.015){
+   const streak=(worldNoise(pos.getX(i)*.13,pos.getZ(i)*.13,83)-.5)*.12;
+   const stone=exposedRock.clone().lerp(darkRock,Math.max(0,Math.min(.48,steep*.28+streak)));
+   const current=new THREE.Color(terrainColors.getX(i),terrainColors.getY(i),terrainColors.getZ(i));
+   current.lerp(stone,exposure);
+   terrainColors.setXYZ(i,current.r,current.g,current.b);
+  }
+ }
+ terrainColors.needsUpdate=true;
  // Texture de sol procédurale : fines variations de terre, mousse et herbes, sans image externe.
  const texSize=640,texData=new Uint8Array(texSize*texSize*4);
   let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
