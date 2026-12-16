@@ -538,11 +538,37 @@ function initPrehistoricWorld(){
  }
  rockMesh.count=rockN;rockMesh.instanceMatrix.needsUpdate=true;if(rockMesh.instanceColor)rockMesh.instanceColor.needsUpdate=true;
  rockMesh.castShadow=true;rockMesh.receiveShadow=true;scene.add(rockMesh);
- // Herbes, fougères et buissons bas en touffes variées.
+ // Herbes et petites fougères en touffes irrégulières.
  const fernMat=new THREE.MeshStandardMaterial({color:0x71844a,roughness:1});
  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,5),fernMat,1450);
  for(let i=0;i<1450;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210;if(Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;const h=terrainHeight(x,z),r=.12+rand()*.3;dummy.position.set(x,h+r*.5,z);dummy.rotation.set((rand()-.5)*.3,rand()*6,(rand()-.5)*.3);dummy.scale.set(r,r*2.5,r);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}
  grass.instanceMatrix.needsUpdate=true;scene.add(grass);
+ // Sous-bois : petits buissons en groupes, avec volumes et nuances de feuillage.
+ const shrubMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const shrubGeo=new THREE.SphereGeometry(1,9,7);
+ const shrubs=new THREE.InstancedMesh(shrubGeo,shrubMat,1500);
+ const shrubTint=new THREE.Color();let shrubN=0;
+ const shrubColors=[0x526d3c,0x657d43,0x78894b,0x3e5b37,0x899454];
+ for(let i=0;i<375;i++){
+  const x=(rand()-.5)*208,z=(rand()-.5)*208;
+  if(Math.abs(z-(Math.sin(x*.035)*8+3))<5)continue;
+  const h=terrainHeight(x,z);if(h>29&&rand()<.8)continue;
+  const cluster=.65+rand()*1.25,angle=rand()*Math.PI*2;
+  for(let j=0;j<4;j++){
+   const a=angle+j*Math.PI*.5+(rand()-.5)*.7;
+   const spread=j===0?0:cluster*(.45+rand()*.35);
+   const sx=x+Math.cos(a)*spread,sz=z+Math.sin(a)*spread;
+   const radius=.38+rand()*.48,height=.42+rand()*.48;
+   dummy.position.set(sx,terrainHeight(sx,sz)+height*.48,sz);
+   dummy.rotation.set((rand()-.5)*.35,rand()*Math.PI*2,(rand()-.5)*.35);
+   dummy.scale.set(radius,height,radius*(.75+rand()*.5));dummy.updateMatrix();
+   shrubs.setMatrixAt(shrubN,dummy.matrix);
+   shrubTint.setHex(shrubColors[Math.floor(rand()*shrubColors.length)]).multiplyScalar(.82+rand()*.3);
+   shrubs.setColorAt(shrubN,shrubTint);shrubN++;
+  }
+ }
+ shrubs.count=shrubN;shrubs.instanceMatrix.needsUpdate=true;if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
+ shrubs.castShadow=true;shrubs.receiveShadow=true;scene.add(shrubs);
  // Faune préhistorique : troupeaux organisés avec comportements autonomes.
  const animals=[];
  const herds=[
