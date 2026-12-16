@@ -394,12 +394,12 @@ function initPrehistoricWorld(){
  for(let i=0;i<6;i++){const p=new THREE.Group(),px=-4+(rand()-.5)*17,pz=65+(rand()-.5)*15;const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,4,8),clothMats[i%3]);torso.position.y=1.25;p.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),skinMat);head.position.y=2.02;p.add(head);const arms=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.55,3,6),skinMat);arm.position.set(side*.42,1.35,0);p.add(arm);arms.push(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,6),woodMat);leg.position.set(side*.16,.45,0);p.add(leg);legs.push(leg);}p.position.set(px,terrainHeight(px,pz),pz);p.userData={arms,legs,phase:rand()*6,homeX:px,homeZ:pz};campGroup.add(p);people.push(p);}
 
  // Ressources naturelles visibles et recol tables.
- const worldRes=s.world.resources||(s.world.resources={wood:0,stone:0,food:0,berries:0,hide:0});s.world.era=s.world.era||0;s.world.buildings=s.world.buildings||0;s.world.unlockedZones=s.world.unlockedZones||1;
+ const worldRes=s.world.resources||(s.world.resources={wood:0,stone:0,food:0,berries:0,hide:0});s.world.era=s.world.era||0;s.world.buildings=s.world.buildings||0;s.world.unlockedZones=s.world.unlockedZones||1;s.world.jobs=s.world.jobs||{gatherer:2,farmer:2,hunter:1,builder:1};s.world.population=s.world.population||6;s.world.happiness=s.world.happiness??75;s.world.event=s.world.event||'Journée paisible';
  const resourceObjects=[];
  const resourceDefs=[[-72,-22,0x79502d,'wood'],[-65,5,0x79502d,'wood'],[65,-50,0x79502d,'wood'],[-80,45,0x85847d,'stone'],[82,48,0x85847d,'stone'],[-18,-65,0x9b3154,'berries'],[28,-65,0x9b3154,'berries'],[15,18,0xc39b52,'food'],[-48,22,0xc39b52,'food'],[55,65,0x98704f,'hide']];
  resourceDefs.forEach(v=>{const g=v[3]==='wood'?new THREE.CylinderGeometry(.18,.22,1.8,7):v[3]==='stone'?new THREE.DodecahedronGeometry(.65,0):new THREE.SphereGeometry(.43,9,7);const o=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:v[2],roughness:1}));o.position.set(v[0],terrainHeight(v[0],v[1])+.65,v[1]);o.userData.resource=v[3];scene.add(o);resourceObjects.push(o);});
  const resourceRay=new THREE.Raycaster(),resourceMouse=new THREE.Vector2();
- renderer.domElement.addEventListener('click',e=>{const r=renderer.domElement.getBoundingClientRect();resourceMouse.x=((e.clientX-r.left)/r.width)*2-1;resourceMouse.y=-((e.clientY-r.top)/r.height)*2+1;resourceRay.setFromCamera(resourceMouse,camera);const hit=resourceRay.intersectObjects(resourceObjects)[0];if(hit){worldRes[hit.object.userData.resource]++;const gathered=hit.object,originalY=terrainHeight(gathered.position.x,gathered.position.z)+.65;gathered.position.y=-1000;setTimeout(()=>{if(gathered.parent){gathered.position.y=originalY;}},12000);save();toast('Ressource récoltée !');return;}const animalHit=resourceRay.intersectObjects(animals,true)[0];if(animalHit){const animal=animals.find(a=>a===animalHit.object||a===animalHit.object.parent);const kind=animal?.userData.ai?.kind||'animal sauvage';toast('Tu observes : '+({mammoth:'Mammouth',bison:'Bison',deer:'Cerf',wolf:'Loup'}[kind]||kind));return;}const treeHit=resourceRay.intersectObjects([trunks,...crowns],false)[0];if(treeHit){toast('Arbre de la forêt : il faudra une hache pour le couper.');return;}});
+ renderer.domElement.addEventListener('click',e=>{const r=renderer.domElement.getBoundingClientRect();resourceMouse.x=((e.clientX-r.left)/r.width)*2-1;resourceMouse.y=-((e.clientY-r.top)/r.height)*2+1;resourceRay.setFromCamera(resourceMouse,camera);const hit=resourceRay.intersectObjects(resourceObjects)[0];if(hit){worldRes[hit.object.userData.resource]++;syncEra();const gathered=hit.object,originalY=terrainHeight(gathered.position.x,gathered.position.z)+.65;gathered.position.y=-1000;setTimeout(()=>{if(gathered.parent){gathered.position.y=originalY;}},12000);save();toast('Ressource récoltée !');return;}const animalHit=resourceRay.intersectObjects(animals,true)[0];if(animalHit){const animal=animals.find(a=>a===animalHit.object||a===animalHit.object.parent);const kind=animal?.userData.ai?.kind||'animal sauvage';toast('Tu observes : '+({mammoth:'Mammouth',bison:'Bison',deer:'Cerf',wolf:'Loup'}[kind]||kind));return;}const treeHit=resourceRay.intersectObjects([trunks,...crowns],false)[0];if(treeHit){toast('Arbre de la forêt : il faudra une hache pour le couper.');return;}});
  // Brume douce sur les lointains et horizon de vallée.
  const horizon=new THREE.Mesh(new THREE.PlaneGeometry(700,110),new THREE.MeshBasicMaterial({color:0xb6c9b8,transparent:true,opacity:.23,depthWrite:false}));horizon.position.set(0,30,-115);scene.add(horizon);
  const target=new THREE.Vector3(0,1,0);let distance=105,drag=false,lastX=0,lastY=0;
@@ -412,6 +412,42 @@ function initPrehistoricWorld(){
  renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();distance*=e.deltaY>0?1.09:.91;updateCamera();},{passive:false});
  renderer.domElement.addEventListener("dblclick",()=>{target.set(0,1,0);distance=105;updateCamera();});
 
+
+ const eraNames=["Préhistoire","Premiers villages","Antiquité","Moyen Âge","Ère industrielle","Ère du futur"];
+ const addEraLandmark=era=>{
+  const x=[0,18,-24,32,-38,4][era],z=[0,76,-72,82,-82,-92][era],g=new THREE.Group();
+  const mat=new THREE.MeshStandardMaterial({color:[0,0x9a8b70,0xb7aa8c,0x777b83,0x55585a,0x9aa8b8][era],roughness:.9});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(3,3.5,1,8),mat);base.position.y=.5;g.add(base);
+  if(era===1){const h=new THREE.Mesh(new THREE.BoxGeometry(4,3,3.5),mat);h.position.y=2.5;g.add(h);}
+  if(era===2){for(let j=0;j<4;j++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,5,8),mat);c.position.set(-2+j*1.3,3,0);g.add(c);}}
+  if(era===3){const t=new THREE.Mesh(new THREE.BoxGeometry(3,8,3),mat);t.position.y=4.5;g.add(t);}
+  if(era===4){const f=new THREE.Mesh(new THREE.BoxGeometry(7,5,5),mat);f.position.y=3;g.add(f);const c=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,7,8),mat);c.position.set(2,8.5,0);g.add(c);}
+  if(era===5){const t=new THREE.Mesh(new THREE.CylinderGeometry(1.3,2,12,8),mat);t.position.y=6.5;g.add(t);}
+  g.position.set(x,terrainHeight(x,z),z);scene.add(g);
+ };
+ const syncEra=()=>{const n=Object.values(worldRes).reduce((a,b)=>a+b,0),next=n>=120?5:n>=75?4:n>=40?3:n>=20?2:n>=8?1:0;if(next>s.world.era){for(let e=s.world.era+1;e<=next;e++)addEraLandmark(e);s.world.era=next;toast("Nouvelle époque : "+eraNames[next]+" !");save();}};
+ for(let e=1;e<=s.world.era;e++)addEraLandmark(e);
+ const placeBuilding=kind=>{
+  const costs={hut:[5,3],farm:[8,2],workshop:[10,8],store:[7,5]},c=costs[kind];
+  if(worldRes.wood<c[0]||worldRes.stone<c[1]){toast("Ressources insuffisantes.");return;}
+  worldRes.wood-=c[0];worldRes.stone-=c[1];s.world.buildings++;
+  const x=(rand()-.5)*95,z=(rand()-.5)*95,g=new THREE.Group(),mat=kind==="farm"?new THREE.MeshStandardMaterial({color:0x718c45}):hideMat;
+  const mesh=kind==="farm"?new THREE.Mesh(new THREE.BoxGeometry(7,.25,5),mat):new THREE.Mesh(new THREE.ConeGeometry(2.3,3.5,8,1,true),mat);
+  mesh.position.y=kind==="farm"?.2:1.75;g.add(mesh);
+  if(kind==="workshop"){const chimney=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,2,7),stoneMat);chimney.position.set(1,3.2,0);g.add(chimney);}
+  g.position.set(x,terrainHeight(x,z),z);scene.add(g);save();toast("Construction terminée !");
+ };
+ const updateCivilizationPanel=()=>{
+  const j=s.world.jobs,total=Object.values(j).reduce((a,b)=>a+b,0),era=eraNames[s.world.era]||eraNames[0];
+  $("worldCount").textContent=s.world.unlockedZones+" territoire(s)";
+  $("worldDetails").innerHTML="<b>"+era+"</b><p class='muted'>"+animals.length+" animaux · "+s.world.population+" habitants · bonheur "+s.world.happiness+"%</p><div>🪵 Bois "+worldRes.wood+" · 🪨 Pierre "+worldRes.stone+" · 🍖 Nourriture "+worldRes.food+"</div><div>🫐 Baies "+worldRes.berries+" · 🦬 Peaux "+worldRes.hide+" · 🏠 Bâtiments "+s.world.buildings+"</div><p>Métiers : récolteurs "+j.gatherer+", fermiers "+j.farmer+", chasseurs "+j.hunter+", bâtisseurs "+j.builder+"</p><p><button id='jobGather'>+ Récolteur</button> <button id='jobFarm'>+ Fermier</button> <button id='jobHunter'>+ Chasseur</button> <button id='jobBuilder'>+ Bâtisseur</button></p><p><button id='buildHut'>Abri (5 bois, 3 pierres)</button> <button id='buildFarm'>Ferme (8 bois, 2 pierres)</button> <button id='buildWorkshop'>Atelier (10 bois, 8 pierres)</button> <button id='buildStore'>Réserve (7 bois, 5 pierres)</button></p><p><button id='expandWorld'>Explorer (10 bois, 8 pierres, 5 nourriture)</button></p><span class='pill'>Événement : "+s.world.event+"</span>";
+  const bind=(id,fn)=>{const el=$(id);if(el)el.onclick=fn;};
+  const assign=role=>{if(total>=s.world.population){toast("Tous les habitants ont déjà un métier.");return;}j[role]++;save();updateCivilizationPanel();};
+  bind("jobGather",()=>assign("gatherer"));bind("jobFarm",()=>assign("farmer"));bind("jobHunter",()=>assign("hunter"));bind("jobBuilder",()=>assign("builder"));
+  bind("buildHut",()=>placeBuilding("hut"));bind("buildFarm",()=>placeBuilding("farm"));bind("buildWorkshop",()=>placeBuilding("workshop"));bind("buildStore",()=>placeBuilding("store"));
+  bind("expandWorld",()=>{if(worldRes.wood<10||worldRes.stone<8||worldRes.food<5){toast("Ressources insuffisantes.");return;}worldRes.wood-=10;worldRes.stone-=8;worldRes.food-=5;s.world.unlockedZones++;save();updateCivilizationPanel();toast("Territoire débloqué !");});
+ };
+ let economyClock=0,eventClock=0;
  let frame=0,alive=true,lastAnimalHud=0;
  const riverZAt=x=>Math.sin(x*.028)*7.2+Math.sin(x*.071+1.4)*1.6+2;
  const chooseAnimalTarget=(a,mode)=>{
@@ -466,12 +502,13 @@ function initPrehistoricWorld(){
    s.world.era=Math.max(s.world.era,resourceTotal>=120?5:resourceTotal>=75?4:resourceTotal>=40?3:resourceTotal>=20?2:resourceTotal>=8?1:0);
    const eras=["Préhistoire","Premiers villages","Antiquité","Moyen Âge","Ère industrielle","Ère du futur"];
    $("worldCount").textContent=s.world.unlockedZones+" territoire(s)";
-   $("worldDetails").innerHTML="<b>"+eras[s.world.era]+"</b><p class=muted>"+animals.length+" animaux et "+people.length+" habitants. Clique sur les ressources dans le paysage.</p><div class=line>🪵 Bois : "+worldRes.wood+" · 🪨 Pierre : "+worldRes.stone+" · 🍖 Nourriture : "+worldRes.food+"</div><div class=line>🫐 Baies : "+worldRes.berries+" · 🦬 Peaux : "+worldRes.hide+" · 🏠 Abris : "+s.world.buildings+"</div><p><button id=worldBuildBtn>Construire un abri (5 bois, 3 pierres)</button> <button id=worldUnlockBtn>Explorer une zone (10 bois, 8 pierres, 5 nourriture)</button></p><span class=pill>💧 "+drinking+" près de l eau</span> <span class=pill>🏃 "+fleeing+" en fuite</span> <span class=pill>🐺 "+hunting+" en chasse</span>";
-   $("worldBuildBtn").onclick=()=>{if(worldRes.wood<5||worldRes.stone<3){toast("Il faut 5 bois et 3 pierres.");return;}worldRes.wood-=5;worldRes.stone-=3;s.world.buildings++;const x=(rand()-.5)*100,z=(rand()-.5)*100,h=terrainHeight(x,z),hut=new THREE.Mesh(new THREE.ConeGeometry(2.1,3.2,8,1,true),hideMat);hut.position.set(x,h+1.6,z);scene.add(hut);save();toast("Abri construit !");};
-   $("worldUnlockBtn").onclick=()=>{if(worldRes.wood<10||worldRes.stone<8||worldRes.food<5){toast("Ressources insuffisantes.");return;}worldRes.wood-=10;worldRes.stone-=8;worldRes.food-=5;s.world.unlockedZones++;save();toast("Nouveau territoire débloqué !");};
+   updateCivilizationPanel();
   }
   people.forEach((p,i)=>{const q=frame*.8+p.userData.phase;p.position.x=p.userData.homeX+Math.sin(q*.55+i)*1.25;p.position.z=p.userData.homeZ+Math.cos(q*.7+i)*1.15;p.position.y=terrainHeight(p.position.x,p.position.z)+Math.abs(Math.sin(q*2))*.035;p.userData.legs.forEach((l,j)=>l.rotation.x=Math.sin(q*2+j*Math.PI)*.18);p.userData.arms.forEach((a,j)=>a.rotation.x=Math.sin(q*2+j*Math.PI+Math.PI)*.12);});
   flame.scale.set(.85+Math.sin(frame*13)*.12,.85+Math.sin(frame*9)*.18,.85+Math.sin(frame*11)*.1);fireLight.intensity=2.7+Math.sin(frame*12)*.55;
+  economyClock+=dt;eventClock+=dt;
+  if(economyClock>=10){economyClock=0;const j=s.world.jobs;worldRes.wood+=j.gatherer;worldRes.food+=j.farmer*2+j.hunter;worldRes.stone+=Math.floor(j.builder/2);worldRes.berries+=Math.floor(j.gatherer/2);worldRes.food=Math.max(0,worldRes.food-Math.ceil(s.world.population/3));s.world.happiness=Math.max(10,Math.min(100,s.world.happiness+(worldRes.food>0?1:-4)));syncEra();save();updateCivilizationPanel();}
+  if(eventClock>=75){eventClock=0;const ev=Math.floor(rand()*4),events=["Journée paisible","Migration de bisons : +3 nourriture","Pluie abondante : récoltes favorisées","Hiver rude : bonheur diminué"];s.world.event=events[ev];if(ev===1)worldRes.food+=3;if(ev===3)s.world.happiness=Math.max(10,s.world.happiness-8);save();updateCivilizationPanel();toast(s.world.event);}
   water.material.opacity=.9+Math.sin(frame*1.1)*.035;renderer.render(scene,camera);
  };
  animate();
