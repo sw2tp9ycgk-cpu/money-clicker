@@ -363,9 +363,22 @@ function initPrehistoricWorld(){
  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,5),fernMat,1450);
  for(let i=0;i<1450;i++){const x=(rand()-.5)*210,z=(rand()-.5)*210;if(Math.abs(z-(Math.sin(x*.035)*8+3))<4)continue;const h=terrainHeight(x,z),r=.12+rand()*.3;dummy.position.set(x,h+r*.5,z);dummy.rotation.set((rand()-.5)*.3,rand()*6,(rand()-.5)*.3);dummy.scale.set(r,r*2.5,r);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}
  grass.instanceMatrix.needsUpdate=true;scene.add(grass);
- // Faune préhistorique : animaux 3D placés dans les clairières et les plaines.
+ // Faune préhistorique : troupeaux organisés avec comportements autonomes.
  const animals=[];
- for(let i=0;i<20;i++){const x=(rand()-.5)*155,z=(rand()-.5)*155;const kind=i<7?"mammoth":i<13?"bison":i<18?"deer":"wolf";const a=makeAnimal(THREE,kind,x,z,kind==="mammoth"?1.2:.95);scene.add(a);animals.push(a);}
+ const herds=[
+  {kind:"mammoth",count:5,x:-48,z:-34,spread:10},
+  {kind:"bison",count:5,x:38,z:34,spread:9},
+  {kind:"deer",count:6,x:20,z:-38,spread:13},
+  {kind:"wolf",count:4,x:-35,z:42,spread:17}
+ ];
+ herds.forEach((herd,herdIndex)=>{
+  for(let i=0;i<herd.count;i++){
+   const x=herd.x+(rand()-.5)*herd.spread*2,z=herd.z+(rand()-.5)*herd.spread*2;
+   const a=makeAnimal(THREE,herd.kind,x,z,herd.kind==="mammoth"?1.2:.95);
+   a.userData.ai={kind:herd.kind,herd:herdIndex,targetX:x,targetZ:z,mode:"wander",timer:rand()*4,speed:herd.kind==="wolf"?2.05:herd.kind==="deer"?1.55:herd.kind==="bison"?1.05:.78,drinkTimer:0};
+   scene.add(a);animals.push(a);
+  }
+ });
  // Brume douce sur les lointains et horizon de vallée.
  const horizon=new THREE.Mesh(new THREE.PlaneGeometry(700,110),new THREE.MeshBasicMaterial({color:0xb6c9b8,transparent:true,opacity:.23,depthWrite:false}));horizon.position.set(0,30,-115);scene.add(horizon);
  const target=new THREE.Vector3(0,1,0);let distance=105,drag=false,lastX=0,lastY=0;
@@ -378,7 +391,60 @@ function initPrehistoricWorld(){
  renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();distance*=e.deltaY>0?1.09:.91;updateCamera();},{passive:false});
  renderer.domElement.addEventListener("dblclick",()=>{target.set(0,1,0);distance=105;updateCamera();});
 
- let frame=0,alive=true;const animate=()=>{if(!alive)return;requestAnimationFrame(animate);frame+=.016;animals.forEach((a,i)=>{a.userData.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(frame*2.1+i+j*.8)*.16;});a.position.x+=Math.sin(frame*.22+i)*.0008;});water.material.opacity=.9+Math.sin(frame*1.1)*.035;renderer.render(scene,camera);};
+ let frame=0,alive=true,lastAnimalHud=0;
+ const riverZAt=x=>Math.sin(x*.028)*7.2+Math.sin(x*.071+1.4)*1.6+2;
+ const chooseAnimalTarget=(a,mode)=>{
+  const ai=a.userData.ai,angle=rand()*Math.PI*2,radius=mode==="herd"?5+rand()*7:9+rand()*19;
+  ai.targetX=Math.max(-96,Math.min(96,(mode==="herd"?herds[ai.herd].x: a.position.x)+Math.cos(angle)*radius));
+  ai.targetZ=Math.max(-96,Math.min(96,(mode==="herd"?herds[ai.herd].z: a.position.z)+Math.sin(angle)*radius));
+  ai.mode=mode;ai.timer=3+rand()*7;
+ };
+ const animate=()=>{
+  if(!alive)return;requestAnimationFrame(animate);const dt=Math.min(.05,.016);frame+=dt;
+  animals.forEach((a,i)=>{
+   const ai=a.userData.ai;if(!ai)return;
+   ai.timer-=dt;if(ai.drinkTimer>0)ai.drinkTimer-=dt;
+   const x=a.position.x,z=a.position.z;
+   let nearestDeer=null,deerDistance=Infinity,nearestWolf=null,wolfDistance=Infinity;
+   if(ai.kind==="wolf"||ai.kind==="deer"){
+    animals.forEach(other=>{
+     if(other===a||!other.userData.ai)return;
+     const dx=other.position.x-x,dz=other.position.z-z,d=Math.hypot(dx,dz);
+     if(ai.kind==="wolf"&&other.userData.ai.kind==="deer"&&d<deerDistance){deerDistance=d;nearestDeer=other;}
+     if(ai.kind==="deer"&&other.userData.ai.kind==="wolf"&&d<wolfDistance){wolfDistance=d;nearestWolf=other;}
+    });
+   }
+   if(ai.kind==="deer"&&nearestWolf&&wolfDistance<19){
+    const dx=x-nearestWolf.position.x,dz=z-nearestWolf.position.z,len=Math.max(.1,Math.hypot(dx,dz));
+    ai.targetX=Math.max(-100,Math.min(100,x+dx/len*24));ai.targetZ=Math.max(-100,Math.min(100,z+dz/len*24));ai.mode="flee";ai.timer=1.2;
+   }else if(ai.kind==="wolf"&&nearestDeer&&deerDistance<25){
+    ai.targetX=nearestDeer.position.x;ai.targetZ=nearestDeer.position.z;ai.mode=deerDistance<3.2?"stalk":"hunt";ai.timer=.7;
+   }else if(ai.timer<=0){
+    if(ai.mode==="drink"){ai.mode="wander";chooseAnimalTarget(a,"wander");}
+    else if(rand()<.24){const tx=x+(rand()-.5)*12;ai.targetX=tx;ai.targetZ=riverZAt(tx)+(rand()-.5)*2;ai.mode="to-water";ai.timer=8;}
+    else chooseAnimalTarget(a,"herd");
+   }
+   if(ai.mode==="to-water"&&Math.abs(z-riverZAt(x))<6&&ai.drinkTimer<=0){ai.mode="drink";ai.drinkTimer=3+rand()*3;ai.timer=ai.drinkTimer;}
+   if(ai.mode==="drink"){ai.targetX=x;ai.targetZ=z;}
+   const dx=ai.targetX-x,dz=ai.targetZ-z,dist=Math.hypot(dx,dz);
+   if(dist>.35){
+    const speed=ai.speed*(ai.mode==="flee"?2.25:ai.mode==="hunt"?1.65:ai.mode==="drink"?0:.72);
+    const step=Math.min(dist,speed*dt);a.position.x+=dx/dist*step;a.position.z+=dz/dist*step;
+    a.rotation.y=Math.atan2(-dx,-dz);
+    a.position.y=terrainHeight(a.position.x,a.position.z);
+    ai.walking=true;
+   }else{ai.walking=false;if(ai.mode!=="drink"&&ai.timer<=0)chooseAnimalTarget(a,"herd");}
+   a.userData.legs.forEach((leg,j)=>{leg.rotation.x=ai.walking?Math.sin(frame*7+i+j*.8)*.28:Math.sin(frame*1.3+i+j*.8)*.035;});
+  });
+  if(frame-lastAnimalHud>2){
+   lastAnimalHud=frame;
+   const drinking=animals.filter(a=>a.userData.ai.mode==="drink").length;
+   const fleeing=animals.filter(a=>a.userData.ai.mode==="flee").length;
+   const hunting=animals.filter(a=>a.userData.ai.mode==="hunt"||a.userData.ai.mode==="stalk").length;
+   $("worldDetails").innerHTML="<b>La vallée préhistorique</b><p class='muted'>"+animals.length+" animaux vivants : troupeaux en déplacement, recherche d'eau et interactions entre prédateurs et proies.</p><span class='pill'>💧 "+drinking+" près de l'eau</span> <span class='pill'>🏃 "+fleeing+" en fuite</span> <span class='pill'>🐺 "+hunting+" en chasse</span>";
+  }
+  water.material.opacity=.9+Math.sin(frame*1.1)*.035;renderer.render(scene,camera);
+ };
  animate();
  const resize=()=>{if(!viewport.isConnected){alive=false;renderer.dispose();return;}const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};
  const observer=new ResizeObserver(resize);observer.observe(viewport);
