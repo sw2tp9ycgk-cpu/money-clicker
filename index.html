@@ -35,9 +35,10 @@ button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;b
 <div class="upgrade"><div class="upgrade-head"><b>🖱️ Clic renforcé</b><b id="clickCost">25</b></div><p>Augmente tes gains à chaque clic de +1.</p><div class="line"><small class="muted">Niveau <b id="clickLevel">0</b></small><button id="clickUpgrade">Acheter</button></div></div>
 <div class="upgrade"><div class="upgrade-head"><b>🏭 Mini entreprise</b><b id="autoCost">100</b></div><p>Génère automatiquement des pièces chaque seconde (+1/s par achat).</p><div class="line"><small class="muted">Niveau <b id="autoLevel">0</b></small><button id="autoUpgrade">Acheter</button></div></div>
 <div class="upgrade"><div class="upgrade-head"><b>📈 Investissement</b><b id="multCost">500</b></div><p>Multiplie les gains de clic par 2.</p><div class="line"><small class="muted">Niveau <b id="multLevel">0</b></small><button id="multUpgrade">Acheter</button></div></div></section>
+<section class="panel"><div class="section-title"><h2>🏪 Investissements</h2><span class="pill">Revenus automatiques</span></div><p class="muted">Achète des commerces et des entreprises pour gagner des pièces chaque seconde, même sans cliquer.</p><div id="businessShop"></div></section>
 <section class="panel"><div class="section-title"><h2>📊 Progression</h2><span class="pill">Carrière</span></div><div class="line"><span class="muted">Progression du niveau</span><b id="levelText">0 / 100</b></div><div class="progress"><i id="levelProgress"></i></div><p class="muted">Gagne des pièces pour faire monter ton niveau.</p></section></aside></div>
-<div class="notice">Version 0.6 — Liste d’amis et comparaison des scores avec un code ami. Les scores ne sont pas encore vérifiés côté serveur ; les paiements réels ne sont pas activés.</div>
-<footer class="footer">Money Clicker · Version 0.6 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="notice">Version 0.7 — Investissements : commerces et entreprises qui génèrent des revenus automatiques. Les scores ne sont pas encore vérifiés côté serveur ; les paiements réels ne sont pas activés.</div>
+<footer class="footer">Money Clicker · Version 0.7 · <button class="secondary" id="resetBtn">Réinitialiser la partie</button></footer></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, serverTimestamp, collection, query, orderBy, limit, onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -64,11 +65,15 @@ let cloudReady=false, activeCloudUid=null, cloudSaveTimer=null, stopLeaderboard=
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
-const defaults={points:0,clicks:0,level:0,earned:0,auto:0,mult:0,missions:{first:false,capital:false,business:false},dailyDate:"",nickname:"Joueur",friends:[]};
+const defaults={points:0,clicks:0,level:0,earned:0,auto:0,mult:0,businesses:{lemonade:0,fastfood:0,supermarket:0,factory:0,bank:0},missions:{first:false,capital:false,business:false},dailyDate:"",nickname:"Joueur",friends:[]};
 let s={...defaults};
 try{const old=JSON.parse(localStorage.getItem("moneyClickerSave")||"null");if(old)s={...defaults,...old,friends:Array.isArray(old.friends)?old.friends:[],missions:{...defaults.missions,...(old.missions||{})}}}catch(e){}
 const $=id=>document.getElementById(id),fmt=n=>Math.floor(n).toLocaleString("fr-FR");
 const clickPower=()=> (s.level+1)*Math.pow(2,s.mult),clickCost=()=>25+s.level*35,autoCost=()=>100+s.auto*125,multCost=()=>500+s.mult*900,levelTarget=()=>100*(s.level+1);
+const businessTypes=[{id:"lemonade",name:"Stand de limonade",icon:"🥤",base:50,income:2,description:"Un petit stand pour commencer."},{id:"fastfood",name:"Fast-food",icon:"🍔",base:500,income:15,description:"Des clients toute la journée."},{id:"supermarket",name:"Supermarché",icon:"🏪",base:5000,income:100,description:"Un commerce qui tourne à plein régime."},{id:"factory",name:"Usine",icon:"🏭",base:50000,income:750,description:"Une production à grande échelle."},{id:"bank",name:"Banque",icon:"🏦",base:500000,income:6000,description:"Un véritable empire financier."}];
+const businessCost=b=>Math.floor(b.base*Math.pow(1.15,s.businesses[b.id]||0));
+const businessIncome=()=>businessTypes.reduce((sum,b)=>sum+(s.businesses[b.id]||0)*b.income,0);
+const totalIncome=()=>s.auto+businessIncome();
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1700)}
 function save(){
   localStorage.setItem("moneyClickerSave",JSON.stringify(s));
@@ -89,10 +94,11 @@ function earn(n){s.points+=n;s.earned+=n}
 function escapeHtml(str){return String(str).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
 $("points").textContent=fmt(s.points);$("walletCoins").textContent=fmt(s.points);$("clicks").textContent=fmt(s.clicks);$("earned").textContent=fmt(s.earned);
-$("perClick").textContent=fmt(clickPower());$("gainLabel").textContent=fmt(clickPower());$("perSecond").textContent=fmt(s.auto);$("level").textContent=s.level+1;$("playerLevel").textContent="Niveau "+(s.level+1);
+$("perClick").textContent=fmt(clickPower());$("gainLabel").textContent=fmt(clickPower());$("perSecond").textContent=fmt(totalIncome());$("level").textContent=s.level+1;$("playerLevel").textContent="Niveau "+(s.level+1);
 $("clickCost").textContent=fmt(clickCost())+" pièces";$("clickLevel").textContent=s.level;$("clickUpgrade").disabled=s.points<clickCost();
 $("autoCost").textContent=fmt(autoCost())+" pièces";$("autoLevel").textContent=s.auto;$("autoUpgrade").disabled=s.points<autoCost();
 $("multCost").textContent=fmt(multCost())+" pièces";$("multLevel").textContent=s.mult;$("multUpgrade").disabled=s.points<multCost();
+$("businessShop").innerHTML=businessTypes.map(b=>{const count=s.businesses[b.id]||0,cost=businessCost(b);return '<div class="upgrade"><div class="upgrade-head"><b>'+b.icon+' '+b.name+'</b><b>'+fmt(cost)+' pièces</b></div><p>'+b.description+' Produit <b>'+fmt(b.income)+' pièces/s</b> par achat.</p><div class="line"><small class="muted">Possédés : <b>'+count+'</b> · Revenu : <b>'+fmt(count*b.income)+'/s</b></small><button type="button" data-buy-business="'+b.id+'" '+(s.points<cost?'disabled':'')+'>Acheter</button></div></div>';}).join("");
 const target=levelTarget(),progress=Math.min(s.earned/target*100,100);$("levelText").textContent=fmt(s.earned)+" / "+fmt(target);$("levelProgress").style.width=progress+"%";$("nextLevel").textContent=fmt(target);
 $("missionCount").textContent=Math.min(s.clicks,25)+" / 25 clics";$("missionProgress").style.width=Math.min(s.clicks/25*100,100)+"%";$("missionBtn").disabled=s.clicks<25||s.missions.first;$("missionBtn").textContent=s.missions.first?"Récupérée":"Récupérer";
 $("capitalCount").textContent=fmt(Math.min(s.earned,500))+" / 500 pièces";$("capitalProgress").style.width=Math.min(s.earned/500*100,100)+"%";$("capitalBtn").disabled=s.earned<500||s.missions.capital;$("capitalBtn").textContent=s.missions.capital?"Récupérée":"Récupérer";
@@ -275,7 +281,8 @@ try{
 }
 });
 document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll(".tabview").forEach(v=>v.classList.toggle("active",v.id==="view-"+btn.dataset.tab))}));
-setInterval(()=>{if(s.auto>0){earn(s.auto);save()}},1000);
+$("businessShop").addEventListener("click",event=>{const button=event.target.closest("[data-buy-business]");if(!button)return;const business=businessTypes.find(b=>b.id===button.dataset.buyBusiness);if(!business)return;const cost=businessCost(business);if(s.points<cost)return;s.points-=cost;s.businesses[business.id]=(s.businesses[business.id]||0)+1;save();toast(business.name+" acheté !");});
+setInterval(()=>{const income=totalIncome();if(income>0){earn(income);save()}},1000);
 $("resetBtn").addEventListener("click",()=>{if(confirm("Réinitialiser toute la partie sauvegardée sur cet appareil ?")){s={...defaults,missions:{...defaults.missions}};save();toast("Partie réinitialisée")}});
 render();
 $("nickname").value=s.nickname||"";
