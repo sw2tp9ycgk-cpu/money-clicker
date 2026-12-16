@@ -283,13 +283,16 @@ function initPrehistoricWorld(){
  // Terrain maillé à haute résolution avec couleurs naturelles calculées selon l'altitude.
  const size=220,segments=220,geo=new THREE.PlaneGeometry(size,size,segments,segments);geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,colors=[];
+ const meadowColor=new THREE.Color(0x657b43),lushColor=new THREE.Color(0x416747),dryColor=new THREE.Color(0x8b8050),rockColor=new THREE.Color(0x817f75),sandColor=new THREE.Color(0x9a8b68);
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=terrainHeight(x,z);pos.setY(i,h);
-  const riverLine=Math.sin(x*.035)*8+3,wet=Math.max(0,1-Math.abs(z-riverLine)/13),high=Math.max(0,Math.min(1,(h-5)/17));
-  const variation=worldNoise(x*.42,z*.42,51)*.08+worldNoise(x*.12,z*.12,72)*.08;
-  const grassColor=new THREE.Color().setRGB(.20+wet*.09+variation,.29+wet*.10+variation,.13+wet*.035+variation*.35);
-  const rock=new THREE.Color(0x77766d);grassColor.lerp(rock,high*.94);
-  if(h<-.5)grassColor.lerp(new THREE.Color(0x8c8060),Math.min(.6,(-h)*.12));
+  const riverLine=Math.sin(x*.035)*8+3,wet=Math.max(0,1-Math.abs(z-riverLine)/15),high=Math.max(0,Math.min(1,(h-4)/18));
+  const dryPatch=Math.max(0,worldNoise(x*.075,z*.075,91)-.48)*1.45;
+  const variation=(worldNoise(x*.42,z*.42,51)-.5)*.11+(worldNoise(x*.12,z*.12,72)-.5)*.09;
+  const grassColor=meadowColor.clone().lerp(lushColor,Math.min(.72,wet*.72)).lerp(dryColor,Math.min(.62,dryPatch));
+  grassColor.lerp(rockColor,Math.pow(high,1.35)*.96);
+  grassColor.r+=variation;grassColor.g+=variation*.8;grassColor.b+=variation*.45;
+  if(h<-.5)grassColor.lerp(sandColor,Math.min(.72,(-h)*.15));
   colors.push(grassColor.r,grassColor.g,grassColor.b);
  }
  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
@@ -297,9 +300,8 @@ function initPrehistoricWorld(){
  const texSize=512,texData=new Uint8Array(texSize*texSize*4);
   let texSeed=4187;const texRand=()=>{texSeed=(Math.imul(texSeed,1664525)+1013904223)>>>0;return texSeed/4294967296;};
   for(let p=0;p<texSize*texSize;p++){
-   const n=texRand(),grain=texRand(),i=p*4;
-   const shade=194+Math.floor(n*48)+(grain>.94?18:0);
-   texData[i]=shade+(grain>.91?7:0);texData[i+1]=shade+(grain<.5?5:0);texData[i+2]=shade-14;texData[i+3]=255;
+   const n=texRand(),grain=texRand(),i=p*4,shade=Math.floor(n*28)+(grain>.96?12:0);
+   texData[i]=158+shade;texData[i+1]=169+shade;texData[i+2]=137+Math.floor(shade*.8);texData[i+3]=255;
   }
   const groundTexture=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);
  groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;groundTexture.repeat.set(24,24);groundTexture.magFilter=THREE.LinearFilter;groundTexture.minFilter=THREE.LinearMipmapLinearFilter;groundTexture.generateMipmaps=true;groundTexture.colorSpace=THREE.SRGBColorSpace;groundTexture.needsUpdate=true;
