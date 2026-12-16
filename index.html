@@ -470,8 +470,8 @@ function initPrehistoricWorld(){
  const treeCount=1550,trunkGeo=new THREE.CylinderGeometry(.10,.4,1,11),branchGeo=new THREE.CylinderGeometry(.045,.14,1,7),leafGeo=new THREE.SphereGeometry(1,14,11);
  const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),branches=new THREE.InstancedMesh(branchGeo,trunkMat,treeCount*5);
  const crowns=treeMaterials.map(m=>new THREE.InstancedMesh(leafGeo,m,treeCount*5));
- const pineGeo=new THREE.ConeGeometry(1,1,9,3),pineMat=new THREE.MeshStandardMaterial({color:0x31543a,map:leafTexture,roughness:1});
- const pines=new THREE.InstancedMesh(pineGeo,pineMat,treeCount*3);
+ const pineGeo=new THREE.SphereGeometry(1,11,8),pineMat=new THREE.MeshStandardMaterial({color:0x31543a,map:leafTexture,roughness:1});
+ const pines=new THREE.InstancedMesh(pineGeo,pineMat,treeCount*4);
  const dummy=new THREE.Object3D(),upAxis=new THREE.Vector3(0,1,0),branchDirection=new THREE.Vector3();let trunkN=0,branchN=0,pineN=0;const crownN=[0,0,0,0,0];
  for(let i=0;i<treeCount;i++){
   const x=(rand()-.5)*208,z=(rand()-.5)*208,riverZ=Math.sin(x*.035)*8+3;
@@ -479,15 +479,18 @@ function initPrehistoricWorld(){
   if(distanceRiver<5.5||h>24&&rand()<.72)continue;
   const height=5.5+rand()*8.5,radius=1.05+rand()*1.5,scale=.72+rand()*.9,rotation=rand()*6.28;
   dummy.position.set(x,h+height*.25*scale,z);dummy.rotation.set((rand()-.5)*.035,rotation,(rand()-.5)*.035);dummy.scale.set(scale,height*.5*scale,scale);dummy.updateMatrix();trunks.setMatrixAt(trunkN++,dummy.matrix);
-  // Pins : silhouettes étagées et élancées, avec plusieurs nuances de vert.
+  // Conifères : étages de feuillage arrondis et légèrement décalés, sans pointe géométrique.
   if(rand()<.24){
-   const pineHeight=height*(1.12+rand()*.18)*scale,pineWidth=(.95+rand()*.35)*scale;
-   for(let layer=0;layer<3;layer++){
-    const width=pineWidth*(1-layer*.22),layerHeight=pineHeight*(.55+layer*.08);
-    dummy.position.set(x,h+pineHeight*(.29+layer*.235),z);
-    dummy.rotation.set((rand()-.5)*.035,rotation+rand()*.3,(rand()-.5)*.035);
-    dummy.scale.set(width*(1-layer*.12),layerHeight,width*(1-layer*.12));dummy.updateMatrix();pines.setMatrixAt(pineN,dummy.matrix);
-    pines.setColorAt(pineN,new THREE.Color([0x24432e,0x31583a,0x3c6541][layer]).multiplyScalar(.82+rand()*.35));pineN++;
+   const pineHeight=height*(1.08+rand()*.16)*scale,pineWidth=(1.02+rand()*.38)*scale;
+   const layerWidths=[1,.91,.77,.59],pineColors=[0x24432e,0x31583a,0x3c6541,0x466d46];
+   for(let layer=0;layer<4;layer++){
+    const width=pineWidth*layerWidths[layer]*(.94+rand()*.12);
+    const angle=rotation+layer*1.7;
+    const offset=layer===0?0:pineWidth*.075;
+    dummy.position.set(x+Math.cos(angle)*offset,h+pineHeight*(.20+layer*.175),z+Math.sin(angle)*offset);
+    dummy.rotation.set((rand()-.5)*.12,angle,(rand()-.5)*.12);
+    dummy.scale.set(width,pineHeight*.22*(1-layer*.09),width*.96);dummy.updateMatrix();pines.setMatrixAt(pineN,dummy.matrix);
+    pines.setColorAt(pineN,new THREE.Color(pineColors[layer]).multiplyScalar(.86+rand()*.28));pineN++;
    }
    continue;
   }
