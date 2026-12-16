@@ -446,6 +446,17 @@ function initPrehistoricWorld(){
  // Berges et eau légèrement surélevées pour éviter que la surface soit masquée par le terrain.
  const shore=riverRibbon(5.35,-.10,new THREE.MeshStandardMaterial({color:0xb8aa7c,roughness:1,side:THREE.DoubleSide}));
  const water=riverRibbon(2.75,-.62,new THREE.MeshStandardMaterial({color:0x4b9eaa,roughness:.2,metalness:.06,transparent:true,opacity:.96,side:THREE.DoubleSide}));
+ // Petites rides de surface qui dérivent doucement avec le courant.
+ const rippleMat=new THREE.MeshBasicMaterial({color:0xd5eee0,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false});
+ const rippleGeo=new THREE.TorusGeometry(1,.055,5,24);
+ const ripples=[];
+ for(let i=0;i<16;i++){
+  const ring=new THREE.Mesh(rippleGeo,rippleMat);
+  ring.rotation.x=-Math.PI/2;
+  ring.scale.set(.55+rand()*.65,.22+rand()*.22,1);
+  ring.userData.phase=i/16;
+  scene.add(ring);ripples.push(ring);
+ }
   // Forêt réaliste optimisée : troncs et couronnes feuillues instanciés.
  let seed=9031;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  // Textures procédurales haute définition : stries d'écorce et feuillage nuancé.
@@ -748,6 +759,13 @@ function initPrehistoricWorld(){
   economyClock+=dt;eventClock+=dt;
   if(economyClock>=10){economyClock=0;const j=s.world.jobs;worldRes.wood+=j.gatherer*(1+(s.world.tools.axe||0)*.5);worldRes.food+=j.farmer*2+j.hunter;worldRes.stone+=Math.floor(j.builder/2);worldRes.berries+=Math.floor(j.gatherer/2);worldRes.food=Math.max(0,worldRes.food-Math.ceil(s.world.population/3));s.world.happiness=Math.max(10,Math.min(100,s.world.happiness+(worldRes.food>0?1:-4)));syncEra();save();updateCivilizationPanel();}
   if(eventClock>=75){eventClock=0;const ev=Math.floor(rand()*4),events=["Journée paisible","Migration de bisons : +3 nourriture","Pluie abondante : récoltes favorisées","Hiver rude : bonheur diminué"];s.world.event=events[ev];if(ev===1)worldRes.food+=3;if(ev===3)s.world.happiness=Math.max(10,s.world.happiness-8);save();updateCivilizationPanel();toast(s.world.event);}
+  ripples.forEach((ring,i)=>{
+   const phase=(ring.userData.phase+frame*.012)%1,p=riverCurve.getPointAt(phase);
+   const wobble=.82+.18*Math.sin(frame*2.2+i);
+   ring.position.set(p.x,terrainHeight(p.x,p.z)+.655,p.z);
+   ring.scale.set((.48+.38*((i%4)/3))*wobble,(.2+.12*Math.sin(frame*1.7+i*.8)),1);
+   ring.material.opacity=.17+.16*(.5+.5*Math.sin(frame*1.8+i));
+  });
   water.material.opacity=.9+Math.sin(frame*1.1)*.035;renderer.render(scene,camera);
  };
  animate();
