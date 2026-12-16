@@ -392,8 +392,8 @@ function initPrehistoricWorld(){
  if(!THREE)return;
  const viewport=$("worldViewport");if(!viewport||prehistoricScene)return;
  viewport.innerHTML="";
- viewport.style.background="#b8d1d0";
- const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c8c9);scene.fog=new THREE.FogExp2(0xa9c8c9,.0038);
+ viewport.style.background="linear-gradient(180deg,#b9d2d2 0%,#d1d8c0 48%,#718c67 100%)";
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9d2d2);scene.fog=new THREE.FogExp2(0xb9d2d2,.0047);
  const camera=new THREE.PerspectiveCamera(48,viewport.clientWidth/Math.max(1,viewport.clientHeight),.1,900);
  camera.position.set(45,34,58);
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
@@ -466,6 +466,12 @@ function initPrehistoricWorld(){
  const waterMat=new THREE.MeshStandardMaterial({color:0x397d83,roughness:.18,metalness:.12,normalMap:waterNormal,normalScale:new THREE.Vector2(.65,.65),transparent:true,opacity:.9,side:THREE.DoubleSide});
  const water=riverRibbon(2.15,.12,waterMat);
  // Petites cascades et embruns aux ruptures de berge, avec écume claire animée.
+ // Atmosphère vivante : poussières lumineuses et pollen portés par la brise.
+ const airCount=520,airPositions=new Float32Array(airCount*3),airPhases=new Float32Array(airCount);
+ for(let i=0;i<airCount;i++){const x=(rand()-.5)*205,z=(rand()-.5)*205;airPositions[i*3]=x;airPositions[i*3+1]=terrainHeight(x,z)+1+rand()*18;airPositions[i*3+2]=z;airPhases[i]=rand()*Math.PI*2;}
+ const airGeo=new THREE.BufferGeometry();airGeo.setAttribute("position",new THREE.BufferAttribute(airPositions,3));
+ const airMat=new THREE.PointsMaterial({color:0xf4edc9,size:.22,transparent:true,opacity:.38,depthWrite:false,sizeAttenuation:true});
+ const atmosphere=new THREE.Points(airGeo,airMat);scene.add(atmosphere);
  const waterfalls=[];
  for(const t of [.22,.56,.82]){
   const p=riverCurve.getPointAt(t),tan=riverCurve.getTangentAt(t),angle=Math.atan2(tan.x,tan.z);
@@ -683,7 +689,7 @@ function initPrehistoricWorld(){
   economyClock+=dt;eventClock+=dt;
   if(economyClock>=10){economyClock=0;const j=s.world.jobs;worldRes.wood+=j.gatherer*(1+(s.world.tools.axe||0)*.5);worldRes.food+=j.farmer*2+j.hunter;worldRes.stone+=Math.floor(j.builder/2);worldRes.berries+=Math.floor(j.gatherer/2);worldRes.food=Math.max(0,worldRes.food-Math.ceil(s.world.population/3));s.world.happiness=Math.max(10,Math.min(100,s.world.happiness+(worldRes.food>0?1:-4)));syncEra();save();updateCivilizationPanel();}
   if(eventClock>=75){eventClock=0;const ev=Math.floor(rand()*4),events=["Journée paisible","Migration de bisons : +3 nourriture","Pluie abondante : récoltes favorisées","Hiver rude : bonheur diminué"];s.world.event=events[ev];if(ev===1)worldRes.food+=3;if(ev===3)s.world.happiness=Math.max(10,s.world.happiness-8);save();updateCivilizationPanel();toast(s.world.event);}
-  waterMat.opacity=.88+Math.sin(frame*1.1)*.035;waterNormal.offset.x=(frame*.008)%1;waterNormal.offset.y=(frame*.004)%1;waterfalls.forEach((f,i)=>{f.sheet.position.y+=Math.sin(frame*2+f.phase)*.0015;f.sheet.material.opacity=.56+Math.sin(frame*2.4+f.phase)*.12;f.foam.scale.setScalar(1+Math.sin(frame*1.8+f.phase)*.09);f.foam.material.opacity=.42+Math.sin(frame*2.1+f.phase)*.16;});renderer.render(scene,camera);
+  for(let i=0;i<airCount;i++){const k=i*3;airPositions[k]+=Math.sin(frame*.22+airPhases[i])*.006;airPositions[k+1]+=.003+Math.sin(frame*.35+airPhases[i])*.002;if(airPositions[k+1]>terrainHeight(airPositions[k],airPositions[k+2])+20)airPositions[k+1]=terrainHeight(airPositions[k],airPositions[k+2])+1; }airGeo.attributes.position.needsUpdate=true;waterMat.opacity=.88+Math.sin(frame*1.1)*.035;waterNormal.offset.x=(frame*.008)%1;waterNormal.offset.y=(frame*.004)%1;waterfalls.forEach((f,i)=>{f.sheet.position.y+=Math.sin(frame*2+f.phase)*.0015;f.sheet.material.opacity=.56+Math.sin(frame*2.4+f.phase)*.12;f.foam.scale.setScalar(1+Math.sin(frame*1.8+f.phase)*.09);f.foam.material.opacity=.42+Math.sin(frame*2.1+f.phase)*.16;});renderer.render(scene,camera);
  };
  animate();
  const resize=()=>{if(!viewport.isConnected){alive=false;renderer.dispose();return;}const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};
