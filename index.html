@@ -588,6 +588,26 @@ function initPrehistoricWorld(){
  }
  shrubs.count=shrubN;shrubs.instanceMatrix.needsUpdate=true;if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
  shrubs.castShadow=true;shrubs.receiveShadow=true;scene.add(shrubs);
+ // Bois mort : troncs tombés et branches au sol pour casser l'aspect trop propre de la forêt.
+ const fallenLogMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const fallenLogGeo=new THREE.CylinderGeometry(.17,.24,1,9,1);
+ const fallenLogs=new THREE.InstancedMesh(fallenLogGeo,fallenLogMat,150);
+ const logTint=new THREE.Color();let logN=0;
+ const logColors=[0x554331,0x6b5138,0x786044,0x493d31,0x89704c];
+ for(let i=0;i<75;i++){
+  const x=(rand()-.5)*202,z=(rand()-.5)*202;
+  if(Math.abs(z-(Math.sin(x*.035)*8+3))<8)continue;
+  const h=terrainHeight(x,z);if(h>31&&rand()<.85)continue;
+  const length=2.2+rand()*4.6,yaw=rand()*Math.PI*2;
+  dummy.position.set(x,h+.22,z);dummy.rotation.set((rand()-.5)*.12,yaw,Math.PI/2+(rand()-.5)*.12);
+  dummy.scale.set(.72+rand()*.45,length,.72+rand()*.45);dummy.updateMatrix();
+  fallenLogs.setMatrixAt(logN,dummy.matrix);
+  logTint.setHex(logColors[Math.floor(rand()*logColors.length)]).multiplyScalar(.82+rand()*.3);
+  fallenLogs.setColorAt(logN,logTint);logN++;
+ }
+ fallenLogs.count=logN;fallenLogs.instanceMatrix.needsUpdate=true;
+ if(fallenLogs.instanceColor)fallenLogs.instanceColor.needsUpdate=true;
+ fallenLogs.castShadow=true;fallenLogs.receiveShadow=true;scene.add(fallenLogs);
  // Roseaux bien visibles sur les deux berges : touffes plus hautes et plus denses.
  let reedSeed=7719;const reedRand=()=>{reedSeed=(Math.imul(reedSeed,1664525)+1013904223)>>>0;return reedSeed/4294967296;};
  const reedMat=new THREE.MeshStandardMaterial({color:0x718344,roughness:1});
