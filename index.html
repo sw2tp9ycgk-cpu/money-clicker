@@ -38,7 +38,7 @@ body[data-theme="neon"] .tab.active{background:#66377c;color:#ffe7ff;border-colo
 .coin[data-coin="bitcoin"]{border-style:groove;border-width:12px}
 .coin[data-coin="diamond"]{clip-path:polygon(50% 0%,100% 32%,78% 100%,22% 100%,0% 32%);border:0;border-radius:0;filter:drop-shadow(0 10px 0 var(--coin-shadow)) drop-shadow(0 18px 22px #0006)}
 .coin[data-coin="crown"]{clip-path:polygon(0 20%,25% 42%,38% 8%,50% 42%,68% 8%,78% 42%,100% 20%,88% 100%,12% 100%);border:0;border-radius:0;filter:drop-shadow(0 10px 0 var(--coin-shadow)) drop-shadow(0 18px 22px #0006)}
-.coin[data-coin="galaxy"]{border-style:dashed;border-width:10px;background:radial-gradient(circle at 30% 25%,var(--coin-light),var(--coin-main) 42%,var(--coin-dark) 100%),radial-gradient(circle,#fff8 1px,transparent 2px);box-shadow:0 10px 0 var(--coin-shadow),0 22px 40px #0006,inset 0 0 0 5px var(--coin-inner)}
+.coin[data-coin="galaxy"]{position:relative;overflow:hidden;border:7px solid #c9b5ff;background:radial-gradient(ellipse at 32% 28%,#fff5ff 0 2%,#ffb4f2 4%,transparent 23%),radial-gradient(ellipse at 70% 66%,#4de4ff 0 3%,#5140bd 23%,transparent 48%),radial-gradient(ellipse at 45% 55%,#e94bd6 0 4%,#54258f 32%,transparent 62%),radial-gradient(circle at 50% 50%,#25134f 0,#100b2e 68%,#07091c 100%);box-shadow:0 9px 0 #30205d,0 0 18px #9b63ff99,0 0 38px #4bdcff55,0 22px 40px #0008,inset 0 0 0 3px #f4d8ff,inset 0 0 24px #d76aff88;color:#fff;text-shadow:0 1px 3px #16082f,0 0 10px #f4baff}
 
 @media(max-width:780px){.shell{padding:14px}.layout{grid-template-columns:1fr}.top{align-items:flex-start}.profile .profile-name{display:none}.panel{padding:16px}.stats{gap:6px}.stat{padding:10px 7px}.stat b{font-size:17px}.coin{width:min(195px,55vw)}}
 </style>
