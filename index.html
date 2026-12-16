@@ -335,7 +335,14 @@ function terrainHeight(x,z){
  const foothills=Math.pow(Math.max(0,worldNoise(x*.035,z*.035,16)-.38),1.5)*12;
  const erosion= Math.sin(x*.11+worldNoise(x*.04,z*.04,63)*3)*Math.cos(z*.095)*Math.max(0,mainPeak+secondaryRidge)*.035;
  const valley=-Math.exp(-Math.pow((z-(Math.sin(x*.024)*12+4))/16,2))*3.8;
- return broad*5.2+middle*2.6+detail*.48+mainPeak+secondaryRidge+foothills+erosion+valley;
+ const naturalHeight=broad*5.2+middle*2.6+detail*.48+mainPeak+secondaryRidge+foothills+erosion+valley;
+ // Vallée fluviale continue : le lit descend doucement d'amont en aval et ne suit plus les sommets.
+ const riverZ=Math.sin(x*.028)*7.2+Math.sin(x*.071+1.4)*1.6+2;
+ const distance=Math.abs(z-riverZ);
+ const blendT=Math.max(0,Math.min(1,(14-distance)/11));
+ const bankBlend=blendT*blendT*(3-2*blendT);
+ const riverLevel=1.2-(x+112)*.022+Math.sin(x*.012)*.16;
+ return naturalHeight*(1-bankBlend)+riverLevel*bankBlend;
 }
 function makeAnimal(THREE,kind,x,z,scale=1){
  const group=new THREE.Group(),fur=kind==="mammoth"?0x756047:kind==="bison"?0x4c382b:kind==="deer"?0x98704a:0x77766b;
